@@ -25,7 +25,9 @@ import { extractErrorMessage, formatCurrencyVND } from '../utils/format';
 import Breadcrumb from '../components/layout/Breadcrumb';
 import AddressFormModal from '../components/profile/AddressFormModal';
 import VoucherPickerDrawer from '../components/voucher/VoucherPickerDrawer';
-import { Button, Input, Modal, Radio, Select } from '../components/ui';
+import { Button, Input, Modal, QuantityStepper, Radio, Select } from '../components/ui';
+
+const CART_RECALCULATION_DEBOUNCE_MS = 1000;
 
 function CheckoutProductImage({ url, name }: { url?: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
@@ -49,6 +51,13 @@ function CheckoutProductImage({ url, name }: { url?: string | null; name: string
 
 function isOrderOffer(offer: SpecialOfferResponse) {
   return offer.type === 'ORDER' || offer.offerType === 'ORDER';
+}
+
+function isCashOnDelivery(paymentMethod: PaymentMethodResponse) {
+  const identifier = `${paymentMethod.code} ${paymentMethod.name}`
+    .replace(/[_-]/g, ' ')
+    .toLowerCase();
+  return /cod|cash on delivery|nhận hàng/.test(identifier);
 }
 
 function isPercentageOffer(offer: SpecialOfferResponse) {
@@ -76,11 +85,12 @@ function getPaymentRedirectUrl(paymentUrl: string | null | undefined) {
 
 export default function CheckoutPage() {
   const { user, isLoading: authLoading } = useAuth();
-  const { cart, loading, error, refresh } = useCart();
+  const { cart, loading, busy, error, refresh, updateItem } = useCart();
   const [isPhoneSetupModalOpen, setIsPhoneSetupModalOpen] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodResponse[]>([]);
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<number | ''>('');
   const selectedPaymentMethodIdRef = useRef(selectedPaymentMethodId);
+  const hasRequestedShippingPreview = useRef(false);
   const [paymentMethodsLoading, setPaymentMethodsLoading] = useState(true);
   const [paymentMethodsError, setPaymentMethodsError] = useState('');
   const [paymentMethodsRetry, setPaymentMethodsRetry] = useState(0);
@@ -100,6 +110,7 @@ export default function CheckoutPage() {
   const [specialOfferLoading, setSpecialOfferLoading] = useState(true);
   const [specialOfferError, setSpecialOfferError] = useState('');
   const [specialOfferRetry, setSpecialOfferRetry] = useState(0);
+  const specialOfferRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Voucher & Promotion resolution states
   const [voucherInput, setVoucherInput] = useState('');
@@ -120,12 +131,24 @@ export default function CheckoutPage() {
   const [orderCreatedWithoutPaymentUrl, setOrderCreatedWithoutPaymentUrl] = useState(false);
   const [isOrderConfirmOpen, setIsOrderConfirmOpen] = useState(false);
   const [orderConfirmationMessage, setOrderConfirmationMessage] = useState('');
+  const [cartUpdateError, setCartUpdateError] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
+  const shippingPaymentMethodId =
+    paymentMethods.find(isCashOnDelivery)?.id ?? paymentMethods[0]?.id ?? '';
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(
+    () => () => {
+      if (specialOfferRefreshTimer.current) {
+        clearTimeout(specialOfferRefreshTimer.current);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     if (!authLoading && !user?.phone?.trim()) {
@@ -142,10 +165,15 @@ export default function CheckoutPage() {
       .getActiveOffers()
       .then((offers) => {
         if (!active) return;
-        setSpecialOffers(
-          offers.filter((offer) => offer.isActive && isOrderOffer(offer))
+        const orderOffers = offers.filter(
+          (offer) => offer.isActive && isOrderOffer(offer)
         );
-        setSelectedOfferId('');
+        setSpecialOffers(orderOffers);
+        setSelectedOfferId((current) =>
+          orderOffers.some((offer) => offer.id === current)
+            ? current
+            : ''
+        );
       })
       .catch((failure) => {
         if (active) {
@@ -200,9 +228,7 @@ export default function CheckoutPage() {
           (paymentMethod) => paymentMethod.id === selectedPaymentMethodIdRef.current
         )
           ? selectedPaymentMethodIdRef.current
-          : activePaymentMethods.find(
-              (paymentMethod) => paymentMethod.code === 'FWDEMO1_VNPAY'
-            )?.id ??
+          : activePaymentMethods.find(isCashOnDelivery)?.id ??
             activePaymentMethods[0]?.id ??
             '';
         selectedPaymentMethodIdRef.current = selectedId;
@@ -254,15 +280,15 @@ export default function CheckoutPage() {
   }, [addressesRetry]);
 
   useEffect(() => {
-    const paymentMethodId = selectedPaymentMethodId;
-
     if (
       !user?.phone?.trim() ||
       typeof selectedAddressId !== 'number' ||
       !Number.isFinite(selectedAddressId) ||
       selectedAddressId <= 0 ||
-      typeof paymentMethodId !== 'number' ||
-      !Number.isFinite(paymentMethodId)
+      typeof shippingPaymentMethodId !== 'number' ||
+      !Number.isFinite(shippingPaymentMethodId) ||
+      !cart ||
+      cart.items.length === 0
     ) {
       setShippingPreview(null);
       setShippingError('');
@@ -274,35 +300,43 @@ export default function CheckoutPage() {
     let active = true;
     setShippingPreview(null);
     setShippingError('');
-    setShippingLoading(true);
+    setShippingLoading(false);
 
-    shippingService
-      .getOrderPreview(
-        {
-          userAddressId: selectedAddressId,
-          paymentMethodId,
-        },
-        controller.signal
-      )
-      .then((preview) => {
-        if (active) setShippingPreview(preview);
-      })
-      .catch((failure) => {
-        if (active) {
-          setShippingError(
-            extractErrorMessage(failure, 'Không thể tính phí vận chuyển.')
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setShippingLoading(false);
-      });
+    const delay = hasRequestedShippingPreview.current
+      ? CART_RECALCULATION_DEBOUNCE_MS
+      : 0;
+    hasRequestedShippingPreview.current = true;
+    const timeout = setTimeout(() => {
+      setShippingLoading(true);
+      shippingService
+        .getOrderPreview(
+          {
+            userAddressId: selectedAddressId,
+            paymentMethodId: shippingPaymentMethodId,
+          },
+          controller.signal
+        )
+        .then((preview) => {
+          if (active) setShippingPreview(preview);
+        })
+        .catch((failure) => {
+          if (active) {
+            setShippingError(
+              extractErrorMessage(failure, 'Không thể tính phí vận chuyển.')
+            );
+          }
+        })
+        .finally(() => {
+          if (active) setShippingLoading(false);
+        });
+    }, delay);
 
     return () => {
       active = false;
+      clearTimeout(timeout);
       controller.abort();
     };
-  }, [selectedAddressId, selectedPaymentMethodId, user?.phone]);
+  }, [cart, selectedAddressId, shippingPaymentMethodId, user?.phone]);
 
   const handleAddressSaved = (address: UserAddressResponse) => {
     setAddresses((current) => [
@@ -385,41 +419,44 @@ export default function CheckoutPage() {
     const prevDiscount = Number(appliedVoucher.discountAmount || 0);
     const codeToCheck = appliedVoucher.code;
 
-    voucherService
-      .validateVoucher({
-        code: codeToCheck,
-        subtotal: cart.totalPrice,
-      })
-      .then((res) => {
-        if (!active || !res.data) return;
-        const nextResult = res.data;
-        const nextDiscount = Number(nextResult.discountAmount || 0);
-        setAppliedVoucher(nextResult);
-        if (nextDiscount !== prevDiscount) {
+    const timeout = setTimeout(() => {
+      voucherService
+        .validateVoucher({
+          code: codeToCheck,
+          subtotal: cart.totalPrice,
+        })
+        .then((res) => {
+          if (!active || !res.data) return;
+          const nextResult = res.data;
+          const nextDiscount = Number(nextResult.discountAmount || 0);
+          setAppliedVoucher(nextResult);
+          if (nextDiscount !== prevDiscount) {
+            setDiscountChangeNotice({
+              type: 'info',
+              text: `Tổng tiền giỏ hàng thay đổi nên mức giảm của mã ${codeToCheck} đã được cập nhật từ ${formatCurrencyVND(
+                prevDiscount
+              )} thành ${formatCurrencyVND(nextDiscount)}.`,
+            });
+          }
+        })
+        .catch((err) => {
+          if (!active) return;
+          const msg = extractErrorMessage(
+            err,
+            `Mã ${codeToCheck} không còn đủ điều kiện áp dụng cho giỏ hàng hiện tại.`
+          );
+          setAppliedVoucher(null);
+          setVoucherError(msg);
           setDiscountChangeNotice({
-            type: 'info',
-            text: `Tổng tiền giỏ hàng thay đổi nên mức giảm của mã ${codeToCheck} đã được cập nhật từ ${formatCurrencyVND(
-              prevDiscount
-            )} thành ${formatCurrencyVND(nextDiscount)}.`,
+            type: 'error',
+            text: `Voucher ${codeToCheck} đã bị gỡ tự động do giỏ hàng thay đổi: ${msg}`,
           });
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        const msg = extractErrorMessage(
-          err,
-          `Mã ${codeToCheck} không còn đủ điều kiện áp dụng cho giỏ hàng hiện tại.`
-        );
-        setAppliedVoucher(null);
-        setVoucherError(msg);
-        setDiscountChangeNotice({
-          type: 'error',
-          text: `Voucher ${codeToCheck} đã bị gỡ tự động do giỏ hàng thay đổi: ${msg}`,
         });
-      });
+    }, CART_RECALCULATION_DEBOUNCE_MS);
 
     return () => {
       active = false;
+      clearTimeout(timeout);
     };
   }, [cart?.totalPrice, appliedVoucher?.code, appliedVoucher?.subtotal]);
 
@@ -505,6 +542,28 @@ export default function CheckoutPage() {
     setVoucherInput('');
     setVoucherError('');
     setVoucherClaimNotice('');
+  };
+
+  const handleQuantityChange = async (itemId: number, quantity: number) => {
+    setCartUpdateError('');
+    setOrderError('');
+    try {
+      await updateItem(itemId, quantity);
+      setSpecialOfferLoading(true);
+      setSpecialOfferError('');
+      if (specialOfferRefreshTimer.current) {
+        clearTimeout(specialOfferRefreshTimer.current);
+      }
+      specialOfferRefreshTimer.current = setTimeout(() => {
+        specialOfferRefreshTimer.current = null;
+        setSpecialOfferRetry((value) => value + 1);
+      }, CART_RECALCULATION_DEBOUNCE_MS);
+    } catch (failure) {
+      setCartUpdateError(
+        extractErrorMessage(failure, 'Không thể cập nhật số lượng.')
+      );
+      await refresh();
+    }
   };
 
   const handlePlaceOrder = async () => {
@@ -892,8 +951,24 @@ export default function CheckoutPage() {
                       {item.productName}
                     </Link>
                     <span className="text-xs text-content-muted">
-                      {item.color} · {item.size} · x {item.quantity}
+                      {item.color} · {item.size}
                     </span>
+                    <QuantityStepper
+                      value={item.quantity}
+                      max={Math.max(1, item.stockQuantity)}
+                      label={`Số lượng ${item.productName}`}
+                      disabled={
+                        busy ||
+                        loading ||
+                        placingOrder ||
+                        orderCreatedWithoutPaymentUrl ||
+                        !item.available
+                      }
+                      onChange={(quantity) =>
+                        void handleQuantityChange(item.id, quantity)
+                      }
+                      className="mt-1"
+                    />
                   </div>
                   <strong className="whitespace-nowrap text-sm font-bold text-content-primary">
                     {formatCurrencyVND(item.subtotal)}
@@ -901,6 +976,17 @@ export default function CheckoutPage() {
                 </li>
               ))}
             </ul>
+
+            {busy && (
+              <p className="py-2 text-xs text-content-muted" role="status">
+                Đang cập nhật giỏ hàng…
+              </p>
+            )}
+            {cartUpdateError && (
+              <p className="py-2 text-xs text-status-error" role="alert">
+                {cartUpdateError}
+              </p>
+            )}
 
             {/* Khối Voucher & Khuyến mãi tối giản: chọn cái nào sau sẽ tính cái đó */}
             <section
@@ -1150,6 +1236,12 @@ export default function CheckoutPage() {
                         }`}
                       />
                     </button>
+
+                    {specialOfferLoading && (
+                      <p className="mt-1 text-[11px] text-content-muted" role="status">
+                        Đang kiểm tra lại điều kiện ưu đãi…
+                      </p>
+                    )}
 
                     {/* Menu nổi (Popover) hiển thị đè lên trên, không đẩy chiều cao trang */}
                     {isOfferMenuOpen && specialOffers.length > 0 && (
