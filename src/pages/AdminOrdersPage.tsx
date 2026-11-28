@@ -98,6 +98,10 @@ export default function AdminOrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<OrderResponse | null>(null);
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    order: OrderResponse;
+    status: 'SHIPPING' | 'DELIVERED';
+  } | null>(null);
   const [statusActionLoading, setStatusActionLoading] = useState(false);
   const [statusActionMessage, setStatusActionMessage] = useState('');
   const [statusActionError, setStatusActionError] = useState('');
@@ -132,6 +136,15 @@ export default function AdminOrdersPage() {
 
   const canDeliverOrder = (order: OrderResponse) => order.orderStatus === 'SHIPPING';
 
+  const requestOrderStatusChange = (
+    order: OrderResponse,
+    status: 'SHIPPING' | 'DELIVERED'
+  ) => {
+    setStatusActionError('');
+    setStatusActionMessage('');
+    setPendingStatusChange({ order, status });
+  };
+
   const handleUpdateOrderStatus = async (order: OrderResponse, status: 'SHIPPING' | 'DELIVERED') => {
     setStatusActionLoading(true);
     setStatusActionError('');
@@ -155,6 +168,7 @@ export default function AdminOrdersPage() {
           ? 'Đơn hàng đã chuyển sang trạng thái đang giao.'
           : 'Đơn hàng đã được xác nhận giao thành công.'
       );
+      setPendingStatusChange(null);
     } catch (error) {
       setStatusActionError(
         extractErrorMessage(error, 'Không thể cập nhật trạng thái đơn hàng.')
@@ -378,7 +392,7 @@ export default function AdminOrdersPage() {
         <table className={ui.table}>
           <thead>
             <tr>
-              {['Mã đơn hàng', 'Người dùng', 'Ngày tạo', 'Trạng thái đơn', 'Thanh toán', 'Tổng tiền', 'Thao tác'].map((heading) => (
+              {['Mã đơn hàng', 'Ngày tạo', 'Trạng thái đơn', 'Thanh toán', 'Tổng tiền', 'Thao tác'].map((heading) => (
                 <th key={heading}>{heading}</th>
               ))}
             </tr>
@@ -386,7 +400,7 @@ export default function AdminOrdersPage() {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={6}>
                   <div className={ui.emptyState}>
                     <RefreshCw size={25} className="animate-spin" />
                     <strong>Đang tải đơn hàng…</strong>
@@ -395,7 +409,7 @@ export default function AdminOrdersPage() {
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={7}>
+                <td colSpan={6}>
                   <div className={ui.emptyState}>
                     <Package size={32} />
                     <strong>Không tìm thấy đơn hàng</strong>
@@ -412,7 +426,6 @@ export default function AdminOrdersPage() {
                   <td data-label="Mã đơn hàng">
                     <strong className={ui.orderCode}>{order.orderCode || `#${order.id}`}</strong>
                   </td>
-                  <td data-label="Người dùng">#{order.userId}</td>
                   <td data-label="Ngày tạo" className={ui.dateCell}>
                     {formatDateTime(order.createdAt)}
                   </td>
@@ -443,7 +456,7 @@ export default function AdminOrdersPage() {
                           aria-label={`Chuyển đơn hàng ${order.orderCode || order.id} sang đang giao`}
                           loading={statusActionLoading}
                           className={ui.statusActionButton}
-                          onClick={() => void handleUpdateOrderStatus(order, 'SHIPPING')}
+                          onClick={() => requestOrderStatusChange(order, 'SHIPPING')}
                         >
                           <span>Giao hàng</span>
                         </Button>
@@ -457,7 +470,7 @@ export default function AdminOrdersPage() {
                           aria-label={`Xác nhận đơn hàng ${order.orderCode || order.id} đã giao`}
                           loading={statusActionLoading}
                           className={ui.statusActionButton}
-                          onClick={() => void handleUpdateOrderStatus(order, 'DELIVERED')}
+                          onClick={() => requestOrderStatusChange(order, 'DELIVERED')}
                         >
                           <span>Đã giao</span>
                         </Button>
@@ -498,7 +511,7 @@ export default function AdminOrdersPage() {
       </section>
 
       <Modal
-        isOpen={selectedOrder !== null}
+        isOpen={selectedOrder !== null && pendingStatusChange === null}
         onClose={() => setSelectedOrder(null)}
         title={selectedOrder ? `Chi tiết đơn hàng ${selectedOrder.orderCode}` : 'Chi tiết đơn hàng'}
         maxWidth="960px"
@@ -744,7 +757,7 @@ export default function AdminOrdersPage() {
                     icon={Truck}
                     loading={statusActionLoading}
                     onClick={() =>
-                      void handleUpdateOrderStatus(selectedOrder, 'SHIPPING')
+                      requestOrderStatusChange(selectedOrder, 'SHIPPING')
                     }
                   >
                     Chuyển sang đang giao
@@ -756,7 +769,7 @@ export default function AdminOrdersPage() {
                     icon={CheckCircle2}
                     loading={statusActionLoading}
                     onClick={() =>
-                      void handleUpdateOrderStatus(selectedOrder, 'DELIVERED')
+                      requestOrderStatusChange(selectedOrder, 'DELIVERED')
                     }
                   >
                     Xác nhận đã giao
@@ -764,6 +777,63 @@ export default function AdminOrdersPage() {
                 )}
               </div>
             )}
+          </div>
+        )}
+      </Modal>
+      <Modal
+        isOpen={pendingStatusChange !== null}
+        onClose={() => {
+          if (statusActionLoading) return;
+          setPendingStatusChange(null);
+          setStatusActionError('');
+        }}
+        title="Thay đổi trạng thái"
+        maxWidth="480px"
+      >
+        {pendingStatusChange && (
+          <div className="space-y-5">
+            <p className="text-sm text-content-secondary">
+              Bạn có chắc muốn chuyển đơn hàng{' '}
+              <strong className="text-content-primary">
+                {pendingStatusChange.order.orderCode ||
+                  `#${pendingStatusChange.order.id}`}
+              </strong>{' '}
+              sang trạng thái{' '}
+              <strong className="text-content-primary">
+                {ORDER_STATUS_LABELS[pendingStatusChange.status]}
+              </strong>
+              ?
+            </p>
+            {statusActionError && (
+              <p className="flex items-center gap-2 text-sm text-status-error" role="alert">
+                <AlertCircle size={16} />
+                {statusActionError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                disabled={statusActionLoading}
+                onClick={() => {
+                  setPendingStatusChange(null);
+                  setStatusActionError('');
+                }}
+              >
+                Hủy
+              </Button>
+              <Button
+                variant="primary"
+                loading={statusActionLoading}
+                onClick={() =>
+                  void handleUpdateOrderStatus(
+                    pendingStatusChange.order,
+                    pendingStatusChange.status
+                  )
+                }
+              >
+                Xác nhận
+              </Button>
+            </div>
           </div>
         )}
       </Modal>
