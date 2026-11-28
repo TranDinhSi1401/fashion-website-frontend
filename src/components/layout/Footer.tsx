@@ -97,26 +97,26 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <a
-                  href="#shipping"
+                <Link
+                  to="/chinh-sach-bao-mat"
                   className={cn(
                     'text-sm font-normal leading-[2.2] text-content-disabled',
                     styles.footerLink
                   )}
                 >
-                  Chính sách giao hàng & kiểm hàng
-                </a>
+                  Chính sách bảo mật thông tin
+                </Link>
               </li>
               <li>
-                <a
-                  href="#size"
+                <Link
+                  to="/dieu-khoan-dich-vu"
                   className={cn(
                     'text-sm font-normal leading-[2.2] text-content-disabled',
                     styles.footerLink
                   )}
                 >
-                  Bảng quy đổi kích cỡ chuẩn (Size Guide)
-                </a>
+                  Điều khoản dịch vụ mua sắm
+                </Link>
               </li>
               <li>
                 <a
@@ -162,6 +162,17 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  to="/ve-chung-toi#team"
+                  className={cn(
+                    'text-sm font-normal leading-[2.2] text-content-disabled',
+                    styles.footerLink
+                  )}
+                >
+                  Đội ngũ sáng lập &amp; nghệ nhân
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/ve-chung-toi#stores"
                   className={cn(
                     'text-sm font-normal leading-[2.2] text-content-disabled',
@@ -169,17 +180,6 @@ export default function Footer() {
                   )}
                 >
                   Hệ thống cửa hàng trên toàn quốc
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/ve-chung-toi#careers"
-                  className={cn(
-                    'text-sm font-normal leading-[2.2] text-content-disabled',
-                    styles.footerLink
-                  )}
-                >
-                  Cơ hội nghề nghiệp
                 </Link>
               </li>
             </ul>
@@ -225,12 +225,12 @@ export default function Footer() {
             &copy; {CURRENT_YEAR} FASHION WEBSITE. Tất cả quyền được bảo lưu.
           </div>
           <div className="flex gap-5">
-            <a href="#privacy" className="transition-colors hover:text-content-inverse">
+            <Link to="/chinh-sach-bao-mat" className="transition-colors hover:text-content-inverse">
               Chính sách bảo mật
-            </a>
-            <a href="#terms" className="transition-colors hover:text-content-inverse">
+            </Link>
+            <Link to="/dieu-khoan-dich-vu" className="transition-colors hover:text-content-inverse">
               Điều khoản dịch vụ
-            </a>
+            </Link>
           </div>
         </div>
       </div>

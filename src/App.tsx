@@ -34,6 +34,8 @@ import AdminReturnStatisticsPage from './pages/AdminReturnStatisticsPage';
 import AdminReviewStatisticsPage from './pages/AdminReviewStatisticsPage';
 import AboutUsPage from './pages/AboutUsPage';
 import ReturnPolicyPage from './pages/ReturnPolicyPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsOfServicePage from './pages/TermsOfServicePage';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -54,7 +56,10 @@ export default function App() {
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/ve-chung-toi" element={<AboutUsPage />} />
           <Route path="/chinh-sach-doi-tra" element={<ReturnPolicyPage />} />
-          <Route path="/chinh-sach-doi-tra" element={<ReturnPolicyPage />} />
+          <Route path="/chinh-sach-bao-mat" element={<PrivacyPolicyPage />} />
+          <Route path="/privacy-policy" element={<Navigate to="/chinh-sach-bao-mat" replace />} />
+          <Route path="/dieu-khoan-dich-vu" element={<TermsOfServicePage />} />
+          <Route path="/terms-of-service" element={<Navigate to="/dieu-khoan-dich-vu" replace />} />
           <Route path="/about" element={<Navigate to="/ve-chung-toi" replace />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
