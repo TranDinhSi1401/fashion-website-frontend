@@ -539,7 +539,6 @@ export default function AdminUsersPage() {
         {/* Admin Navigation & Header */}
         <AdminNav
           title="Quản Lý Người Dùng & Sổ Địa Chỉ"
-          subtitle={`Quản lý tài khoản, phân quyền vai trò (Admin, Staff, Customer) và kiểm tra sổ địa chỉ của ${totalElements} người dùng hệ thống.`}
           actions={
             <>
               <Button variant="secondary" size="sm" onClick={() => fetchUsers(currentPage, pageSize)} icon={RefreshCw}>

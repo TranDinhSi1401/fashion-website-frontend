@@ -918,22 +918,16 @@ export default function ProfilePage() {
                   className='mt-10 pt-8 border-t border-line-light'
                 >
                   <div className='flex justify-between items-center mb-6 gap-4 flex-wrap'>
-                    <div>
-                      <div className='flex items-center gap-2.5'>
-                        <h3 className='text-[1.2rem] font-bold uppercase tracking-[0.05em] m-0 text-content-primary'>
-                          Sổ Địa Chỉ Giao Hàng
-                        </h3>
-                        <Badge
-                          variant='dark'
-                          className='text-[0.75rem] font-bold px-2 py-0.5'
-                        >
-                          {addresses.length}
-                        </Badge>
-                      </div>
-                      <p className='text-[0.8rem] text-content-secondary mt-1 m-0'>
-                        Địa chỉ nhận hàng mặc định sẽ được ưu tiên tự động điền
-                        khi đặt mua đơn hàng
-                      </p>
+                    <div className='flex items-center gap-2.5'>
+                      <h3 className='text-[1.2rem] font-bold uppercase tracking-[0.05em] m-0 text-content-primary'>
+                        Sổ Địa Chỉ Giao Hàng
+                      </h3>
+                      <Badge
+                        variant='dark'
+                        className='text-[0.75rem] font-bold px-2 py-0.5'
+                      >
+                        {addresses.length}
+                      </Badge>
                     </div>
 
                     <Button

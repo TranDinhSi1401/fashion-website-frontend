@@ -10,12 +10,19 @@ import {
   MapPin,
   Phone,
   Clock,
-  ExternalLink,
   Scissors,
   CheckCircle2,
   Calendar,
   X,
+  Layers,
+  ShieldCheck,
 } from 'lucide-react';
+import aboutHeroBanner from '../assets/about/about-hero-banner.jpg';
+import aboutStoryTailor from '../assets/about/about-story-tailor.jpg';
+import aboutStep1Pattern from '../assets/about/about-step-1-pattern.jpg';
+import aboutStep2Fabric from '../assets/about/about-step-2-fabric.jpg';
+import aboutStep3Tailoring from '../assets/about/about-step-3-tailoring.jpg';
+import aboutStep4Inspection from '../assets/about/about-step-4-inspection.jpg';
 import styles from './AboutUsPage.module.css';
 
 interface Showroom {
@@ -29,13 +36,61 @@ interface Showroom {
   directionsUrl: string;
 }
 
+interface FounderMember {
+  index: string;
+  monogram: string;
+  name: string;
+  role: string;
+  quote: string;
+  badgeIcon: React.ReactNode;
+}
+
+const FOUNDERS: FounderMember[] = [
+  {
+    index: '01',
+    monogram: 'TĐS',
+    name: 'Trần Đình Sĩ',
+    role: 'Đồng Sáng Lập & Giám Đốc Sáng Tạo',
+    quote:
+      'Trang phục của người đàn ông không nên át đi tính cách của anh ta, mà phải là tấm gương phản chiếu sự tự tin và bản lĩnh sâu thẳm bên trong.',
+    badgeIcon: <Compass size={13} className="text-[#C9A961]" />,
+  },
+  {
+    index: '02',
+    monogram: 'HMK',
+    name: 'Hồ Minh Khang',
+    role: 'Đồng Sáng Lập & Giám Đốc Sản Phẩm',
+    quote:
+      'Mỗi thiết kế ra đời là sự giao thoa chuẩn xác giữa tư duy thẩm mỹ đương đại, cấu trúc phom dáng tối ưu và tính ứng dụng bền bỉ theo năm tháng.',
+    badgeIcon: <Layers size={13} className="text-[#C9A961]" />,
+  },
+  {
+    index: '03',
+    monogram: 'VTK',
+    name: 'Võ Tiến Khoa',
+    role: 'Đồng Sáng Lập & Nghệ Nhân Chế Tác',
+    quote:
+      'Độ vừa vặn hoàn hảo không chỉ đo bằng thước dây centimet, mà còn đo bằng sự tự do, thoải mái tuyệt đối trong từng sải chân và cử chỉ.',
+    badgeIcon: <Scissors size={13} className="text-[#C9A961]" />,
+  },
+  {
+    index: '04',
+    monogram: 'NVT',
+    name: 'Nguyễn Văn Trường',
+    role: 'Đồng Sáng Lập & Giám Đốc Trải Nghiệm Số',
+    quote:
+      'Chúng tôi mang tinh thần tận tâm của phòng may đo thủ công lên không gian số, nơi mỗi quý ông đều được thấu hiểu và phục vụ riêng biệt.',
+    badgeIcon: <ShieldCheck size={13} className="text-[#C9A961]" />,
+  },
+];
+
 const SHOWROOMS: Showroom[] = [
   {
     id: 'hanoi',
     city: 'Hà Nội',
     name: 'FASHION WEBSITE Flagship Tràng Tiền',
-    address: 'Số 24 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội [CẦN ĐIỀN]',
-    phone: '024 3936 8888 [CẦN ĐIỀN]',
+    address: 'Số 24 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội',
+    phone: '024 3936 8888',
     hours: '09:00 – 21:30 (Thứ 2 – Chủ Nhật)',
     mapEmbedUrl:
       'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3724.096738947321!2d105.85233031538965!3d21.02881269315403!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135ab953258757f%3A0x6b6c2a8f82877a5e!2zVHLDoG5nIFRp4buBbiwgSG_DoG4gS2nhur9tLCBIw6AgTuG7mWksIFZp4buHdCBOYW0!5e0!3m2!1svi!2s!4v1650000000000!5m2!1svi!2s',
@@ -45,8 +100,8 @@ const SHOWROOMS: Showroom[] = [
     id: 'hcm',
     city: 'TP. Hồ Chí Minh',
     name: 'FASHION WEBSITE The Atelier Đồng Khởi',
-    address: 'Tầng 2, 88 Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh [CẦN ĐIỀN]',
-    phone: '028 3822 9999 [CẦN ĐIỀN]',
+    address: 'Tầng 2, 88 Đồng Khởi, Bến Nghé, Quận 1, TP. Hồ Chí Minh',
+    phone: '028 3822 9999',
     hours: '09:30 – 22:00 (Thứ 2 – Chủ Nhật)',
     mapEmbedUrl:
       'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.447547854619!2d106.70231571533413!3d10.777000262130312!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f4684b39e31%3A0x40a92f03f3933c06!2zxJDhu5NuZyBLaOG7n2ksIELhur?nIE5naMOpLCBRdeG6rW4gMSwgVGjDoG5oIHBo4buRIEjhu5MgQ2jDrSBNaW5oLCBWaeG7h3QgTmFt!5e0!3m2!1svi!2s!4v1650000000001!5m2!1svi!2s',
@@ -56,8 +111,8 @@ const SHOWROOMS: Showroom[] = [
     id: 'danang',
     city: 'Đà Nẵng',
     name: 'FASHION WEBSITE Heritage Bạch Đằng',
-    address: '156 Bạch Đằng, Hải Châu 1, Hải Châu, Đà Nẵng [CẦN ĐIỀN]',
-    phone: '0236 3888 666 [CẦN ĐIỀN]',
+    address: '156 Bạch Đằng, Hải Châu 1, Hải Châu, Đà Nẵng',
+    phone: '0236 3888 666',
     hours: '09:00 – 21:00 (Thứ 2 – Chủ Nhật)',
     mapEmbedUrl:
       'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3833.918991206199!2d108.22238431527715!3d16.069695043701235!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x314218320498b50f%3A0xa1bfdf9f7a9f7375!2zQuG6oWNoIMSQ4bqxbmcsIEjhuqNpIENow6J1LCDEkMOgIE7hurVuZywgVmnhu4d0IE5hbQ!5e0!3m2!1svi!2s!4v1650000000002!5m2!1svi!2s',
@@ -79,11 +134,11 @@ export default function AboutUsPage() {
   const statsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // SEO Meta updates
     document.title = 'Về Chúng Tôi | FASHION WEBSITE - Thời Trang Nam Cao Cấp';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
-    // Scroll Observer for Stats
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting && !hasAnimated) {
@@ -181,16 +236,16 @@ export default function AboutUsPage() {
       </nav>
 
       {/* =========================================================================
-          1. HERO SECTION: ẢNH TOÀN CHIỀU RỘNG, OVERLAY TỐI & H1
+          1. HERO SECTION: BANNER ATELIER TOÀN CẢNH SANG TRỌNG
           ========================================================================= */}
       <section className={styles.heroBanner} aria-labelledby="hero-heading">
         <img
-          src="https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?q=80&w=1600&auto=format&fit=crop"
-          alt="Người mẫu nam trong trang phục may đo tối giản cao cấp FASHION WEBSITE"
+          src={aboutHeroBanner}
+          alt="Không gian xưởng may đo thủ công cao cấp FASHION WEBSITE"
           loading="eager"
           className={styles.heroImage}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/30" />
 
         <div className="relative z-10 mx-auto max-w-4xl px-6 text-center text-white">
           <span className="mb-4 inline-block text-xs font-semibold uppercase tracking-[0.25em] text-[#C9A961]">
@@ -202,7 +257,7 @@ export default function AboutUsPage() {
           >
             Câu Chuyện Của Chúng Tôi
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-sm sm:text-base font-light leading-relaxed text-[#FAF8F5]/85">
+          <p className="mx-auto mt-5 max-w-2xl text-sm sm:text-base font-light leading-relaxed text-[#FAF8F5]/90">
             Định hình phong cách hiện đại với những thiết kế tối giản, sắc nét và chất liệu cao cấp.
             Bản sắc thời trang đương đại dành cho người theo đuổi sự tinh tế trường tồn.
           </p>
@@ -210,20 +265,20 @@ export default function AboutUsPage() {
       </section>
 
       {/* =========================================================================
-          2. CÂU CHUYỆN THƯƠNG HIỆU: BỐ CỤC 2 CỘT + DROP CAP MÀU GOLD
+          2. CÂU CHUYỆN THƯƠNG HIỆU: BỐ CỤC 2 CỘT + CHÂN DUNG RÕ NÉT
           ========================================================================= */}
       <section id="story" className="mx-auto max-w-7xl px-6 py-20 lg:py-28">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Cột 1: Ảnh Editorial Atelier */}
+          {/* Cột 1: Ảnh Editorial Atelier (khung dọc chuẩn tỷ lệ, không bị cắt khuất mặt) */}
           <div className="lg:col-span-6">
             <div className={styles.editorialImageWrapper}>
               <img
-                src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=1000&auto=format&fit=crop"
-                alt="Xưởng may đo cao cấp với vải tự nhiên và thước đo thủ công"
+                src={aboutStoryTailor}
+                alt="Nghệ nhân may đo trong trang phục âu phục cao cấp tại xưởng FASHION WEBSITE"
                 loading="lazy"
-                className="w-full h-[460px] sm:h-[540px] object-cover"
+                className="w-full h-[500px] sm:h-[580px] object-cover object-[center_18%]"
               />
-              <div className="absolute bottom-4 left-4 bg-[#111111]/85 px-4 py-2 text-[0.72rem] tracking-wider text-[#C9A961] backdrop-blur-xs">
+              <div className="absolute bottom-4 left-4 bg-[#111111]/88 px-4 py-2 text-[0.72rem] tracking-wider text-[#C9A961] backdrop-blur-xs">
                 KHOẢNG LẶNG TRONG THẾ GIỚI MAY ĐO THỦ CÔNG
               </div>
             </div>
@@ -349,7 +404,6 @@ export default function AboutUsPage() {
       <section ref={statsRef} className="bg-[#111111] py-18 text-white">
         <div className="mx-auto max-w-7xl px-6">
           <div className="grid grid-cols-2 gap-8 text-center md:grid-cols-4">
-            {/* Stat 1 */}
             <div className="p-4 border-r border-white/10 last:border-r-0">
               <div className={`text-3xl sm:text-5xl font-bold text-[#C9A961] ${styles.serifHeading}`}>
                 {counts.year || 2020}
@@ -359,7 +413,6 @@ export default function AboutUsPage() {
               </div>
             </div>
 
-            {/* Stat 2 */}
             <div className="p-4 border-r border-white/10 last:border-r-0">
               <div className={`text-3xl sm:text-5xl font-bold text-[#C9A961] ${styles.serifHeading}`}>
                 {counts.customers || 50}K+
@@ -369,7 +422,6 @@ export default function AboutUsPage() {
               </div>
             </div>
 
-            {/* Stat 3 */}
             <div className="p-4 border-r border-white/10 last:border-r-0">
               <div className={`text-3xl sm:text-5xl font-bold text-[#C9A961] ${styles.serifHeading}`}>
                 {counts.stores || 12}+
@@ -379,7 +431,6 @@ export default function AboutUsPage() {
               </div>
             </div>
 
-            {/* Stat 4 */}
             <div className="p-4">
               <div className={`text-3xl sm:text-5xl font-bold text-[#C9A961] ${styles.serifHeading}`}>
                 {counts.cities || 8}+
@@ -393,7 +444,7 @@ export default function AboutUsPage() {
       </section>
 
       {/* =========================================================================
-          5. QUY TRÌNH & CHẤT LIỆU: TIMELINE NGANG 4 BƯỚC CÓ ẢNH
+          5. QUY TRÌNH & CHẤT LIỆU: TIMELINE NGANG 4 BƯỚC VỚI ẢNH CHUYÊN BIỆT
           ========================================================================= */}
       <section className="mx-auto max-w-7xl px-6 py-20 lg:py-28">
         <div className="mx-auto max-w-2xl text-center mb-16">
@@ -404,17 +455,17 @@ export default function AboutUsPage() {
             Quy Trình Tạo Tác Tinh Tuyển
           </h2>
           <p className="mt-3 text-sm text-[#777777] leading-relaxed">
-            Hành trình chuyển hóa từ bản vẽ phác thảo đến tác phẩm thời trang vừa vặn tuyệt đối.
+            Hành trình chuyển hóa từ bản vẽ rập phác thảo đến tác phẩm thời trang vừa vặn tuyệt đối.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Step 1 */}
           <div className={styles.timelineStep}>
-            <div className="relative mb-4 h-48 overflow-hidden rounded-xs border border-[#E8E4DC]">
+            <div className="relative mb-4 h-52 overflow-hidden rounded-xs border border-[#E8E4DC]">
               <img
-                src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=800&auto=format&fit=crop"
-                alt="Bản vẽ phác thảo ý tưởng thiết kế thời trang nam"
+                src={aboutStep1Pattern}
+                alt="Mannequin dựng phom và bản vẽ thiết kế rập âu phục thủ công"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
               />
@@ -426,17 +477,17 @@ export default function AboutUsPage() {
               Nghiên Cứu &amp; Thiết Kế Rập
             </h3>
             <p className="mt-2 text-xs sm:text-sm text-[#666666] leading-relaxed">
-              Mỗi mẫu thiết kế được phát triển từ hàng trăm bản vẽ tay, thử nghiệm trên mannequin 3D
-              để đảm bảo tính cân xứng hoàn mỹ giữa vai, ngực và eo.
+              Mỗi mẫu thiết kế được phát triển từ hàng trăm bản vẽ rập giấy, thử nghiệm tỷ lệ trên
+              mannequin chuẩn để đảm bảo sự cân xứng hoàn mỹ giữa vai, ngực và eo.
             </p>
           </div>
 
           {/* Step 2 */}
           <div className={styles.timelineStep}>
-            <div className="relative mb-4 h-48 overflow-hidden rounded-xs border border-[#E8E4DC]">
+            <div className="relative mb-4 h-52 overflow-hidden rounded-xs border border-[#E8E4DC]">
               <img
-                src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?q=80&w=800&auto=format&fit=crop"
-                alt="Tuyển chọn các sớ vải cao cấp tự nhiên"
+                src={aboutStep2Fabric}
+                alt="Cuộn vải len Merino, cotton và bảng mẫu chất liệu dệt thoi tự nhiên"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
               />
@@ -448,17 +499,17 @@ export default function AboutUsPage() {
               Tuyển Chọn Sợi Vải
             </h3>
             <p className="mt-2 text-xs sm:text-sm text-[#666666] leading-relaxed">
-              Chúng tôi hợp tác cùng các nhà dệt danh tiếng tại Ý và Nhật Bản để nhập khẩu những thước
-              vải dệt thoi mật độ cao, thoáng khí, co giãn tự nhiên và mềm mại tuyệt đối.
+              Chúng tôi hợp tác cùng các nhà dệt danh tiếng tại Ý và Nhật Bản để tuyển chọn những
+              thước vải dệt thoi mật độ cao, thoáng khí, đứng phom và mềm mại tự nhiên.
             </p>
           </div>
 
           {/* Step 3 */}
           <div className={styles.timelineStep}>
-            <div className="relative mb-4 h-48 overflow-hidden rounded-xs border border-[#E8E4DC]">
+            <div className="relative mb-4 h-52 overflow-hidden rounded-xs border border-[#E8E4DC]">
               <img
-                src="https://images.unsplash.com/photo-1593030761757-71fae45fa0e7?q=80&w=800&auto=format&fit=crop"
-                alt="Nghệ nhân may đo tỉ mỉ từng chi tiết ve áo và khuy nút"
+                src={aboutStep3Tailoring}
+                alt="Nghệ nhân khâu tay khuy sừng tự nhiên và đột chỉ ve áo thủ công"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
               />
@@ -470,17 +521,17 @@ export default function AboutUsPage() {
               Cắt May Bán Thủ Công
             </h3>
             <p className="mt-2 text-xs sm:text-sm text-[#666666] leading-relaxed">
-              Các chi tiết cốt lõi như tra tay áo, khâu ve áo và đơm khuy sừng tự nhiên được thực
-              hiện thủ công tỉ mỉ, giúp trang phục uyển chuyển theo từng cử động cơ thể.
+              Các chi tiết cốt lõi như tra tay áo, lược chỉ khâu ve áo và đơm khuy sừng tự nhiên được
+              thực hiện thủ công tỉ mỉ, giúp trang phục uyển chuyển theo từng cử động cơ thể.
             </p>
           </div>
 
           {/* Step 4 */}
           <div className={styles.timelineStep}>
-            <div className="relative mb-4 h-48 overflow-hidden rounded-xs border border-[#E8E4DC]">
+            <div className="relative mb-4 h-52 overflow-hidden rounded-xs border border-[#E8E4DC]">
               <img
-                src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=800&auto=format&fit=crop"
-                alt="Kiểm định nghiêm ngặt thành phẩm trang phục nam"
+                src={aboutStep4Inspection}
+                alt="Kiểm tra thông số đường may vai áo bằng thước dây và ủi hơi định hình"
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
               />
@@ -492,8 +543,8 @@ export default function AboutUsPage() {
               Kiểm Định 28 Điểm Chất Lượng
             </h3>
             <p className="mt-2 text-xs sm:text-sm text-[#666666] leading-relaxed">
-              Mỗi sản phẩm phải vượt qua bài kiểm tra nghiêm ngặt về độ bền kéo đứt, độ phẳng nếp gấp
-              và độ chuẩn xác của số đo trước khi được ủi hơi định hình trao tay khách hàng.
+              Mỗi sản phẩm phải vượt qua bài kiểm tra nghiêm ngặt về độ bền đường chỉ, độ phẳng ve áo
+              và độ chuẩn xác từng milimet số đo trước khi ủi hơi định hình trao tay khách hàng.
             </p>
           </div>
         </div>
@@ -567,9 +618,9 @@ export default function AboutUsPage() {
       </section>
 
       {/* =========================================================================
-          7. ĐỘI NGŨ NÒNG CỐT: LƯỚI CHÂN DUNG EDITORIAL
+          7. ĐỘI NGŨ SÁNG LẬP & NGHỆ NHÂN: 4 THÀNH VIÊN ĐỒNG SÁNG LẬP
           ========================================================================= */}
-      <section className="mx-auto max-w-7xl px-6 py-20 lg:py-28">
+      <section id="team" className="mx-auto max-w-7xl px-6 py-20 lg:py-28">
         <div className="mx-auto max-w-2xl text-center mb-16">
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A961]">
             Những Con Người Kiến Tạo
@@ -578,77 +629,44 @@ export default function AboutUsPage() {
             Đội Ngũ Sáng Lập &amp; Nghệ Nhân
           </h2>
           <p className="mt-3 text-sm text-[#777777] leading-relaxed">
-            Họ là những người thổi hồn vào từng thước vải, giữ vững triết lý thời trang tối giản và
-            tinh xảo mỗi ngày.
+            Bốn nhà đồng sáng lập đứng sau hành trình kết hợp nghệ thuật may đo tinh xảo cùng trải
+            nghiệm thời trang số hiện đại tại FASHION WEBSITE.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Member 1 */}
-          <div className={styles.teamCard}>
-            <img
-              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=600&auto=format&fit=crop"
-              alt="Lê Gia Huy - Creative Director"
-              loading="lazy"
-              className={styles.teamImage}
-            />
-            <div className="p-6">
-              <h3 className={`m-0 text-lg font-bold text-[#111111] ${styles.serifHeading}`}>
-                Lê Gia Huy [CẦN ĐIỀN]
-              </h3>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#C9A961]">
-                Giám Đốc Sáng Tạo (Creative Director)
-              </p>
-              <p className="mt-3 text-xs sm:text-sm text-[#666666] leading-relaxed italic">
-                &ldquo;Trang phục của người đàn ông không nên át đi tính cách của anh ta, mà phải là
-                tấm gương phản chiếu sự tự tin sâu thẳm bên trong.&rdquo;
-              </p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-4">
+          {FOUNDERS.map((member) => (
+            <div key={member.name} className={styles.teamCard}>
+              <div className={styles.teamCrestPanel}>
+                <span className="absolute top-3.5 left-4 text-[0.68rem] font-semibold tracking-[0.22em] text-white/40">
+                  FOUNDER {member.index}
+                </span>
+                <span className="absolute top-3.5 right-4 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#C9A961]/30 bg-white/5">
+                  {member.badgeIcon}
+                </span>
 
-          {/* Member 2 */}
-          <div className={styles.teamCard}>
-            <img
-              src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=600&auto=format&fit=crop"
-              alt="Marc V. Nguyễn - Master Tailor"
-              loading="lazy"
-              className={styles.teamImage}
-            />
-            <div className="p-6">
-              <h3 className={`m-0 text-lg font-bold text-[#111111] ${styles.serifHeading}`}>
-                Marc V. Nguyễn [CẦN ĐIỀN]
-              </h3>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#C9A961]">
-                Trưởng Bộ Phận May Đo (Master Tailor)
-              </p>
-              <p className="mt-3 text-xs sm:text-sm text-[#666666] leading-relaxed italic">
-                &ldquo;Độ vừa vặn không chỉ đo bằng thước dây centimet, mà còn đo bằng sự tự do, thoải
-                mái tuyệt đối trong từng sải chân và cái bắt tay.&rdquo;
-              </p>
-            </div>
-          </div>
+                <div className={styles.teamCrestRing}>
+                  <span className={styles.teamMonogram}>{member.monogram}</span>
+                </div>
 
-          {/* Member 3 */}
-          <div className={styles.teamCard}>
-            <img
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=600&auto=format&fit=crop"
-              alt="Elena Đặng - Head of Materials"
-              loading="lazy"
-              className={styles.teamImage}
-            />
-            <div className="p-6">
-              <h3 className={`m-0 text-lg font-bold text-[#111111] ${styles.serifHeading}`}>
-                Elena Đặng [CẦN ĐIỀN]
-              </h3>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#C9A961]">
-                Giám Đốc Chất Liệu &amp; Bền Vững (Head of Materials)
-              </p>
-              <p className="mt-3 text-xs sm:text-sm text-[#666666] leading-relaxed italic">
-                &ldquo;Một thước vải tốt có ngôn ngữ riêng của nó. Nhiệm vụ của chúng tôi là lắng nghe
-                và gìn giữ nguyên vẹn cảm xúc xúc giác tự nhiên đó.&rdquo;
-              </p>
+                <span className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-[#C9A961]/85">
+                  FASHIONWEB ATELIER
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col p-6">
+                <h3 className={`m-0 text-xl font-bold text-[#111111] ${styles.serifHeading}`}>
+                  {member.name}
+                </h3>
+                <p className="mt-1.5 text-[0.72rem] font-semibold uppercase tracking-wider text-[#C9A961]">
+                  {member.role}
+                </p>
+                <p className="mt-3.5 text-xs sm:text-[0.84rem] text-[#666666] leading-relaxed italic">
+                  &ldquo;{member.quote}&rdquo;
+                </p>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </section>
 
@@ -690,7 +708,6 @@ export default function AboutUsPage() {
 
           {/* Showroom Details + Map Embed */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#1a1a1a] p-6 sm:p-10 rounded-xs border border-white/10">
-            {/* Showroom Info */}
             <div className="lg:col-span-5 space-y-6">
               <div>
                 <span className="text-[0.7rem] uppercase tracking-widest text-[#C9A961] font-semibold">
@@ -708,7 +725,7 @@ export default function AboutUsPage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <Phone size={18} className="text-[#C9A961] shrink-0" />
-                  <a href={`tel:${selectedShowroom.phone}`} className="hover:text-[#C9A961] transition-colors">
+                  <a href={`tel:${selectedShowroom.phone.replace(/\s+/g, '')}`} className="hover:text-[#C9A961] transition-colors">
                     {selectedShowroom.phone}
                   </a>
                 </div>
@@ -731,7 +748,6 @@ export default function AboutUsPage() {
               </div>
             </div>
 
-            {/* Map Frame */}
             <div className="lg:col-span-7 h-[320px] sm:h-[380px] w-full overflow-hidden rounded-xs border border-white/15">
               <iframe
                 title={`Bản đồ ${selectedShowroom.name}`}
@@ -749,39 +765,7 @@ export default function AboutUsPage() {
       </section>
 
       {/* =========================================================================
-          9. CƠ HỘI NGHỀ NGHIỆP: KHỐI CTA TUYỂN DỤNG
-          ========================================================================= */}
-      <section id="careers" className="mx-auto max-w-7xl px-6 py-20">
-        <div className="relative overflow-hidden rounded-xs border border-[#C9A961]/40 bg-gradient-to-r from-[#FAF8F5] via-white to-[#FAF3E0] p-8 sm:p-14 shadow-sm">
-          <div className="max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A961]">
-              Cơ Hội Nghề Nghiệp
-            </span>
-            <h2 className={`mt-2 text-2xl sm:text-3xl font-bold text-[#111111] ${styles.serifHeading}`}>
-              Cùng Chúng Tôi Kiến Tạo Di Sản Thời Trang Nam
-            </h2>
-            <p className="mt-4 text-xs sm:text-sm text-[#555555] leading-relaxed">
-              Chúng tôi luôn rộng mở chào đón những nhà thiết kế rập tài năng, chuyên viên tư vấn
-              phong cách (Stylist) và thợ may bậc thầy chung niềm đam mê tôn vinh quý ông đương đại.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <a
-                href="mailto:careers@fashionwebsite.vn?subject=[Ứng tuyển FASHION WEBSITE]"
-                className="inline-flex items-center gap-2 rounded-xs bg-[#111111] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition-all hover:bg-[#C9A961] hover:text-black"
-              >
-                <span>Gửi Hồ Sơ / CV [CẦN ĐIỀN]</span>
-                <ArrowRight size={14} />
-              </a>
-              <span className="text-xs text-[#8A8A8A]">
-                Liên hệ: careers@fashionwebsite.vn [CẦN ĐIỀN]
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          10. CTA CUỐI TRANG: KHÁM PHÁ BST MỚI & ĐẶT LỊCH TƯ VẤN STYLIST
+          9. CTA CUỐI TRANG: KHÁM PHÁ BST MỚI & ĐẶT LỊCH TƯ VẤN STYLIST
           ========================================================================= */}
       <section className="bg-white py-20 border-t border-[#E8E4DC]">
         <div className="mx-auto max-w-4xl px-6 text-center">
