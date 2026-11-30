@@ -110,7 +110,7 @@ export default function LoginPage() {
       setSuccessMessage("Đăng nhập thành công! Đang chuyển hướng...");
       setTimeout(() => {
         if (['ADMIN', 'STAFF', 'ROLE_ADMIN', 'ROLE_STAFF'].includes(res?.user?.role || '')) {
-          navigate('/admin/statistics/products', { replace: true });
+          navigate('/admin/dashboard', { replace: true });
         } else {
           navigate(redirectPath);
         }

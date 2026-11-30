@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  LayoutDashboard,
   Package,
   ShoppingCart,
   Tag,
@@ -43,7 +44,7 @@ export default function AdminLayout() {
   const [expanded, setExpanded] = useState(false);
   const [statisticsExpanded, setStatisticsExpanded] = useState(pathname.startsWith('/admin/statistics'));
   const [loggingOut, setLoggingOut] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const [showAccount, setShowAccount] = useState(false);
   const navigate = useNavigate();
 
@@ -66,6 +67,7 @@ export default function AdminLayout() {
           <button type="button" className={styles.mobileToggle} aria-expanded={expanded} aria-controls="admin-sidebar-links" onClick={() => setExpanded(v => !v)}><Menu size={18} /> Menu quản trị <ChevronDown size={16} /></button>
           <nav id="admin-sidebar-links" aria-label="Điều hướng quản trị" className={`${styles.navigation} ${expanded ? styles.expanded : ''}`}>
             <p className={styles.sectionLabel}>KHÔNG GIAN LÀM VIỆC</p>
+            <Link to="/admin/dashboard" onClick={() => setExpanded(false)} aria-current={pathname === '/admin/dashboard' ? 'page' : undefined} className={`${styles.navLink} ${pathname === '/admin/dashboard' ? styles.active : ''}`}><LayoutDashboard size={18} /><span>Dashboard</span></Link>
             <div className={styles.statisticsMenu}>
               <button type="button" className={`${styles.navLink} ${styles.statisticsToggle} ${pathname.startsWith('/admin/statistics') ? styles.active : ''}`} aria-expanded={statisticsExpanded} onClick={() => setStatisticsExpanded(value => !value)}>
                 <ChartNoAxesCombined size={18} /><span>Thống kê</span><ChevronDown size={15} className={statisticsExpanded ? styles.chevronOpen : ''} />
@@ -73,7 +75,7 @@ export default function AdminLayout() {
               {statisticsExpanded && (
                 <div className={styles.statisticsLinks}>
                   <Link to="/admin/statistics/products" onClick={() => setExpanded(false)} aria-current={pathname === '/admin/statistics/products' ? 'page' : undefined} className={pathname === '/admin/statistics/products' ? styles.subActive : ''}><ClipboardCheck size={16} /><span>Thống kê sản phẩm</span></Link>
-                  <Link to="/admin/statistics/orders" onClick={() => setExpanded(false)} aria-current={pathname === '/admin/statistics/orders' ? 'page' : undefined} className={pathname === '/admin/statistics/orders' ? styles.subActive : ''}><ShoppingCart size={16} /><span>Thống kê đơn hàng</span></Link>
+                  {isAdmin && <Link to="/admin/statistics/orders" onClick={() => setExpanded(false)} aria-current={pathname === '/admin/statistics/orders' ? 'page' : undefined} className={pathname === '/admin/statistics/orders' ? styles.subActive : ''}><ShoppingCart size={16} /><span>Thống kê đơn hàng</span></Link>}
                   <Link to="/admin/statistics/returns" onClick={() => setExpanded(false)} aria-current={pathname === '/admin/statistics/returns' ? 'page' : undefined}><RotateCcw size={16} /><span>Thống kê phiếu trả</span></Link>
                   <Link to="/admin/statistics/reviews" onClick={() => setExpanded(false)} aria-current={pathname === '/admin/statistics/reviews' ? 'page' : undefined} className={pathname === '/admin/statistics/reviews' ? styles.subActive : ''}><Star size={16} /><span>Thống kê đánh giá</span></Link>
                 </div>
