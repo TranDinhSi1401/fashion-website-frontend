@@ -21,11 +21,16 @@
 .resetButton { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-muted); padding: 5px 0; }
 .resetButton:hover { color: var(--text-primary); }
 .alertError { display: flex; align-items: center; gap: 8px; margin: 16px 26px; padding: 12px 16px; border-left: 3px solid var(--status-error); color: var(--status-error); background: rgba(208, 2, 27, .08); font-size: var(--fs-sm); }
-.tableWrap { overflow-x: auto; }
-.table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--fs-sm); }
+.tableWrap { width: 100%; min-width: 0; overflow-x: auto; }
+.table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: var(--fs-sm); }
 .table th { padding: 15px 20px; background: var(--bg-surface); color: var(--text-muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); font-weight: 600; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+.table th:nth-child(1), .table td:nth-child(1) { width: 16%; }
+.table th:nth-child(2), .table td:nth-child(2) { width: 16%; }
+.table th:nth-child(3), .table td:nth-child(3) { width: 16%; }
+.table th:nth-child(4), .table td:nth-child(4) { width: 16%; }
+.table th:nth-child(5), .table td:nth-child(5) { width: 14%; }
 .table th:first-child, .table td:first-child { padding-left: 26px; }
-.table th:last-child, .table td:last-child { width: 170px; }
+.table th:last-child, .table td:last-child { width: 22%; }
 .table td { padding: 17px 20px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover { background: var(--bg-surface); }
@@ -38,10 +43,13 @@
 .statusError { color: var(--status-error); }
 .statusWarning { color: var(--status-warning); }
 .price { min-width: 120px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
-.rowActions { display: flex; justify-content: flex-end; gap: 5px; align-items: center; }
+.rowActions { display: flex; min-width: 0; justify-content: flex-end; gap: 4px; align-items: center; }
 .rowActions button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-btn); background: var(--bg-body); color: var(--text-muted); }
+.rowActions > button:not(.statusActionButton) { flex: 0 0 36px; width: 36px; height: 36px; }
 .rowActions button:hover { background: var(--bg-surface); color: var(--color-accent-gold); border-color: rgba(197, 160, 89, 0.24); }
-.rowActions .statusActionButton { display: inline-flex; width: auto; min-width: 92px; height: 40px; padding: 0 10px; gap: 7px; white-space: nowrap; background: var(--color-accent-gold); border-color: var(--color-accent-gold); color: #fff; font-size: var(--fs-xs); line-height: 1; }
+.rowActions .statusActionButton { display: inline-flex; flex: 0 1 auto; width: auto; min-width: 0; max-width: 140px; height: 36px; padding: 0 6px; gap: 5px; white-space: nowrap; background: var(--color-accent-gold); border-color: var(--color-accent-gold); color: #fff; font-size: 10px; line-height: 1; }
+.rowActions .statusActionButton > svg { flex: 0 0 14px; width: 14px; height: 14px; }
+.rowActions .statusActionButton > span { overflow: hidden; text-overflow: ellipsis; }
 .rowActions .statusActionButton:hover { background: var(--color-accent-gold); border-color: var(--color-accent-gold); color: #fff; filter: brightness(.94); }
 .rowActions .statusActionButton:disabled { background: var(--bg-disabled); border-color: var(--border-light); color: var(--text-disabled); }
 .emptyState { display: flex; align-items: center; flex-direction: column; gap: 10px; padding: 65px 20px; color: var(--text-muted); }
@@ -58,12 +66,17 @@
 @media (max-width: 1100px) {
   .primaryFilters { grid-template-columns: 1.5fr 1fr; }
   .filterToggle { justify-self: start; }
-  .table { min-width: 1050px; }
+  .table { min-width: 0; }
+  .table th, .table td { padding-right: 10px; padding-left: 10px; }
+  .table th:first-child, .table td:first-child { padding-left: 16px; }
+  .dateCell { white-space: normal; }
+  .status { white-space: normal; }
+  .price { min-width: 0; }
   .liveLabel { display: none; }
   .rowActions .statusActionButton { min-width: 40px; width: 40px; padding: 0; }
   .rowActions .statusActionButton > span { display: none; }
 }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .listHeading { padding: 20px 16px; }
   .titleGroup p { line-height: 1.6; }
   .titleLine h2 { font-size: var(--fs-md); }
@@ -81,7 +94,7 @@
   .table thead { display: none; }
   .table tbody { display: block; padding: 0 16px; }
   .table tr { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 12px; border-bottom: 1px solid var(--border-light); padding: 20px 0; }
-  .table td, .table td:first-child { border: 0; padding: 0; min-width: 0; }
+  .table td, .table td:first-child { width: auto; border: 0; padding: 0; min-width: 0; }
   .table td:first-child, .table .actionsCell { grid-column: 1/-1; }
   .table td[data-label]::before { content: attr(data-label); display: block; color: var(--text-muted); font-size: var(--fs-xs); margin-bottom: 6px; }
   .rowActions { justify-content: flex-end; border-top: 1px dashed var(--border-light); padding-top: 12px; }
