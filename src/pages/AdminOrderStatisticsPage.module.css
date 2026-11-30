@@ -2,7 +2,11 @@
 .toolbar { position: relative; display: grid; grid-template-columns: minmax(360px, 520px) 180px auto; align-items: end; gap: 12px; margin-bottom: 24px; }
 .dateFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .filterError { grid-column: 1 / -1; margin: 0; color: var(--status-error); font-size: var(--fs-xs); }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dashboardCards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dashboardCards.staffCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.staffPriorities { margin-bottom: 24px; }
 .card, .chartPanel, .panel { min-width: 0; border: 1px solid var(--border-light); border-radius: var(--radius-card); background: var(--bg-elevated); }
 .card { padding: 22px; }
 .featured { background: var(--bg-dark); color: var(--text-inverse); border-color: var(--bg-dark); }
@@ -19,10 +23,14 @@
 .chartWrap { width: 100%; overflow-x: auto; }
 .chartWrap svg { width: 100%; min-width: 700px; height: 280px; }
 .gridLine { stroke: var(--border-light); stroke-width: 1; }
-.chartArea { fill: rgba(172, 134, 72, .12); }
-.chartLine { fill: none; stroke: var(--color-accent-gold); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.chartPoint { fill: var(--bg-elevated); stroke: var(--color-accent-gold); stroke-width: 3; }
+.grossBar { fill: var(--color-accent-gold); }
+.netBar { fill: var(--status-success); }
 .axisLabel { fill: var(--text-muted); font-size: 10px; }
+.chartLegend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; color: var(--text-secondary); font-size: var(--fs-xs); }
+.chartLegend span { display: inline-flex; align-items: center; gap: 7px; }
+.chartLegend i { display: inline-block; width: 18px; height: 3px; }
+.grossLegend { background: var(--color-accent-gold); }
+.netLegend { background: var(--status-success); }
 .detailsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; }
 .panel { padding: 24px; }
 .statusList { display: grid; gap: 14px; }
@@ -39,6 +47,9 @@
 .error { margin-bottom: 20px; padding: 16px; border-left: 3px solid var(--status-error); background: rgba(208, 2, 27, .08); color: var(--status-error); }
 @media (max-width: 1100px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboardCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboardCards.staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar { grid-template-columns: minmax(0, 1fr) 180px auto; }
   .detailsGrid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -46,6 +57,9 @@
   .toolbar { grid-template-columns: minmax(0, 1fr); }
   .toolbar > button { justify-self: start; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .staffCards { grid-template-columns: minmax(0, 1fr); }
+  .dashboardCards { grid-template-columns: minmax(0, 1fr); }
+  .dashboardCards.staffCards { grid-template-columns: minmax(0, 1fr); }
   .card, .chartPanel, .panel { padding: 16px; }
   .paymentColumns { grid-template-columns: minmax(0, 1fr); }
   .dateFields { grid-template-columns: minmax(0, 1fr); }

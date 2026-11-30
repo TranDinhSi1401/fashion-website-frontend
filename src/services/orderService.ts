@@ -110,6 +110,29 @@ export interface RevenueStatistics {
   points: RevenueStatisticsPoint[];
 }
 
+export interface NetRevenueStatisticsPoint {
+  label: string;
+  totalInvoiceRevenue: number;
+  collectedRevenue: number;
+  cancelledRevenue: number;
+  refundedAmount: number;
+  netRevenue: number;
+  orderCount: number;
+}
+
+export interface NetRevenueStatistics {
+  period: 'day' | 'month' | 'year';
+  from: string;
+  to: string;
+  netRevenue: number;
+  collectedRevenue: number;
+  refundedAmount: number;
+  cancelledRevenue: number;
+  totalInvoiceRevenue: number;
+  totalOrders: number;
+  points: NetRevenueStatisticsPoint[];
+}
+
 export interface OrderStatusStatistics {
   totalOrders: number;
   counts: Record<'PENDING_PAYMENT' | 'PROCESSING' | 'SHIPPING' | 'DELIVERED' | 'CANCELLED' | 'RETURNED', number>;
@@ -219,6 +242,11 @@ export const orderService = {
 
   async getOrderRevenueStatistics(period: 'day' | 'month' | 'year', range: OrderStatisticsRange = {}, signal?: AbortSignal): Promise<RevenueStatistics> {
     const res = await apiClient.get<ApiResponse<RevenueStatistics>>('/orders/statistics/revenue', { params: { period, ...range }, signal });
+    return res.data.data;
+  },
+
+  async getOrderNetRevenueStatistics(period: 'day' | 'month' | 'year', range: OrderStatisticsRange = {}, signal?: AbortSignal): Promise<NetRevenueStatistics> {
+    const res = await apiClient.get<ApiResponse<NetRevenueStatistics>>('/orders/statistics/net-revenue', { params: { period, ...range }, signal });
     return res.data.data;
   },
 

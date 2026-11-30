@@ -139,8 +139,15 @@ export default function App() {
 
           {/* Admin & Staff Protected Routes */}
           <Route element={<AdminLayout />}>
-          <Route path="/admin" element={<ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}><Navigate to="/admin/statistics/products" replace /></ProtectedRoute>} />
-          <Route path="/admin/dashboard" element={<Navigate to="/admin/statistics/products" replace />} />
+          <Route path="/admin" element={<ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}><Navigate to="/admin/dashboard" replace /></ProtectedRoute>} />
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}>
+                <AdminOrderStatisticsPage dashboard />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/admin/products"
             element={
@@ -160,7 +167,7 @@ export default function App() {
             <Route
                 path="/admin/statistics/orders"
                 element={
-                <ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}>
+                    <ProtectedRoute requiredRoles={['ADMIN']}>
                     <AdminOrderStatisticsPage />
                 </ProtectedRoute>
                 }
