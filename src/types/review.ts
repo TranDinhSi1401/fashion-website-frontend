@@ -1,3 +1,17 @@
+export type ReviewReportReason = 'SPAM' | 'OFFENSIVE' | 'IRRELEVANT' | 'FALSE_INFO' | 'OTHER';
+
+export type ReviewHandleAction = 'DELETE' | 'HIDE' | 'DISMISS';
+
+export interface ReportReviewPayload {
+  reason: ReviewReportReason;
+  note?: string;
+}
+
+export interface HandleReviewPayload {
+  action: ReviewHandleAction;
+  note?: string;
+}
+
 export interface ProductReviewImageResponse {
   id: number;
   productReviewId: number;
@@ -22,6 +36,13 @@ export interface ProductReviewResponse {
   comment?: string | null;
   fitRating?: string | number | null;
   images?: ProductReviewImageResponse[];
+  reportCount?: number | null;
+  reportReason?: ReviewReportReason | string | null;
+  reportNote?: string | null;
+  reportedAt?: string | null;
+  hidden?: boolean | null;
+  handledBy?: number | null;
+  handleNote?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -196,6 +196,14 @@ export default function App() {
                 </ProtectedRoute>
                 }
             />
+            <Route
+                path="/admin/review-statistics"
+                element={
+                <ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}>
+                    <AdminReviewStatisticsPage />
+                </ProtectedRoute>
+                }
+            />
 
             <Route
                 path="/admin/promotions"

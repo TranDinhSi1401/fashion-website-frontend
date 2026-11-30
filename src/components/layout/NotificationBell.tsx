@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Package, Tag, RotateCcw, Info } from 'lucide-react';
+import { Bell, CheckCheck, Package, Tag, RotateCcw, Info, Flag } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useWsStatus } from '../../ws/WebSocketProvider';
 import { NotificationResponse, NotificationType } from '../../types/realtime';
@@ -16,6 +16,8 @@ function getNotificationIcon(type: NotificationType) {
       return <RotateCcw size={16} className="text-blue-600 shrink-0 mt-0.5" />;
     case 'PROMOTION':
       return <Tag size={16} className="text-accent-red shrink-0 mt-0.5" />;
+    case 'REVIEW_REPORT':
+      return <Flag size={16} className="text-rose-600 shrink-0 mt-0.5" />;
     default:
       return <Info size={16} className="text-content-secondary shrink-0 mt-0.5" />;
   }
@@ -87,6 +89,16 @@ export default function NotificationBell() {
 
     if (n.type === 'ORDER_STATUS') {
       navigate(canManageReturns ? '/admin/orders' : '/account/orders');
+      return;
+    }
+
+    if (n.type === 'REVIEW_REPORT') {
+      navigate(
+        n.referenceId
+          ? `/admin/review-statistics?reviewId=${n.referenceId}`
+          : '/admin/review-statistics'
+      );
+      return;
     }
   };
 
