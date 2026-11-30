@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import axios from 'axios';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Sparkles, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingBag, ShoppingCart, Sparkles, Star } from 'lucide-react';
 import { aiService } from '../services/aiService';
 import { productService } from '../services/productService';
 import { ProductResponse } from '../types/product';
@@ -571,60 +571,65 @@ export default function ProductDetailPage() {
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              size="lg"
-              variant="primary"
-              loading={buyingNow}
-              disabled={
-                busy ||
-                buyingNow ||
-                authLoading ||
-                Boolean(quantityError) ||
-                !selectedVariant ||
-                !remaining ||
-                chosenQuantity > remaining ||
-                (isAuthenticated && !isCustomer)
-              }
-              onClick={() => void handleBuyNow()}
-              className="flex-1 sm:flex-none font-bold uppercase tracking-wider text-xs sm:text-sm px-6"
-            >
-              {isAuthenticated ? 'Mua ngay' : 'Đăng nhập để mua'}
-            </Button>
+          <div className="flex w-full flex-col gap-3 pt-1">
+            {/* Hàng 1: Nhóm hành động mua sắm chính (chia đều 2 cột cân đối) */}
+            <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              <Button
+                size="lg"
+                variant="primary"
+                icon={ShoppingBag}
+                loading={buyingNow}
+                disabled={
+                  busy ||
+                  buyingNow ||
+                  authLoading ||
+                  Boolean(quantityError) ||
+                  !selectedVariant ||
+                  !remaining ||
+                  chosenQuantity > remaining ||
+                  (isAuthenticated && !isCustomer)
+                }
+                onClick={() => void handleBuyNow()}
+                className="w-full px-5 text-sm font-bold uppercase tracking-wider"
+              >
+                Mua ngay
+              </Button>
 
-            <Button
-              size="lg"
-              variant="secondary"
-              loading={busy && !buyingNow}
-              disabled={
-                busy ||
-                buyingNow ||
-                authLoading ||
-                Boolean(quantityError) ||
-                !selectedVariant ||
-                !remaining ||
-                chosenQuantity > remaining ||
-                (isAuthenticated && !isCustomer)
-              }
-              onClick={() => void handleAddToCart()}
-              className="flex-1 sm:flex-none"
-            >
-              Thêm vào giỏ
-            </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                icon={ShoppingCart}
+                loading={busy && !buyingNow}
+                disabled={
+                  busy ||
+                  buyingNow ||
+                  authLoading ||
+                  Boolean(quantityError) ||
+                  !selectedVariant ||
+                  !remaining ||
+                  chosenQuantity > remaining ||
+                  (isAuthenticated && !isCustomer)
+                }
+                onClick={() => void handleAddToCart()}
+                className="w-full px-5 text-sm font-bold uppercase tracking-wider"
+              >
+                Thêm vào giỏ
+              </Button>
+            </div>
 
-            {/* NÚT THỬ ĐỒ AI ✨ */}
-            <Button
+            {/* Hàng 2: Tiện ích trải nghiệm Phòng thử đồ ảo AI (trải đều toàn chiều ngang) */}
+            <button
               type="button"
-              size="lg"
-              variant="secondary"
-              icon={Sparkles}
               onClick={() => setIsTryOnOpen(true)}
-              className="border-accent-gold/40 text-accent-gold hover:bg-accent-gold/10 hover:border-accent-gold shadow-sm font-bold flex-1 sm:flex-none"
-              title="Thử trang phục này trực tiếp lên vóc dáng người mẫu hoặc ảnh của bạn bằng AI"
+              title="Ướm thử trang phục này lên ảnh của bạn hoặc Người mẫu Studio bằng AI"
+              className="group inline-flex h-btn-lg w-full cursor-pointer items-center justify-center gap-2.5 rounded-btn border border-[#C9A961]/70 bg-[#FAF6EC]/75 px-6 text-sm font-bold uppercase tracking-wider text-[#111111] transition-all duration-200 hover:border-[#111111] hover:bg-[#111111] hover:text-[#E6CA85] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A961]"
             >
-              Thử đồ AI ✨
-            </Button>
-
+              <Sparkles
+                size={16}
+                className="text-[#B8923E] transition-transform duration-200 group-hover:scale-110 group-hover:text-[#E6CA85]"
+              />
+              <span>Thử Đồ Ảo AI</span>
+            </button>
           </div>
 
           {isAuthenticated && !isCustomer && (

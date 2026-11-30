@@ -84,7 +84,7 @@ export default function TryOnModal({
     return detectCategory(productName);
   });
 
-  // Chế độ thử đồ: 'fast' (Thử nhanh ~12-15s, 22 steps) hoặc 'hd' (Chuẩn nét HD ~25s, 32 steps)
+  // Chế độ thử đồ: 'fast' (Ưu tiên tốc độ, 22 steps) hoặc 'hd' (Ưu tiên độ chi tiết, 32 steps)
   const [qualityMode, setQualityMode] = useState<'fast' | 'hd'>('fast');
 
   // Trạng thái AI Try-on
@@ -94,6 +94,7 @@ export default function TryOnModal({
     stage: 'Sẵn sàng',
     detail: 'Chụp ảnh hoặc tải ảnh cá nhân để bắt đầu thử đồ AI',
   });
+  const [displayPercent, setDisplayPercent] = useState<number>(0);
   const [result, setResult] = useState<TryOnResult | null>(null);
   const [isComparing, setIsComparing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -249,7 +250,7 @@ export default function TryOnModal({
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
-  // Đổi tip thời trang định kỳ trong lúc chờ
+  // Đổi tip thời trang định kỳ và nội suy thanh tiến trình mượt mà trong lúc chờ GPU xử lý
   useEffect(() => {
     if (status === 'processing' || status === 'preparing') {
       const tipTimer = setInterval(() => {
@@ -258,6 +259,72 @@ export default function TryOnModal({
       return () => clearInterval(tipTimer);
     }
   }, [status]);
+
+  useEffect(() => {
+    if (status === 'idle') {
+      setDisplayPercent(0);
+      return;
+    }
+    if (status === 'success') {
+      setDisplayPercent(100);
+      return;
+    }
+    if (status === 'preparing') {
+      setDisplayPercent((prev) => Math.max(prev, 8));
+      return;
+    }
+    if (status === 'processing') {
+      setDisplayPercent((prev) => Math.max(prev, progress.percent));
+      const smoothTimer = setInterval(() => {
+        setDisplayPercent((prev) => {
+          const base = Math.max(prev, progress.percent);
+          if (base >= 94) return base;
+          if (base < 45) return Math.min(45, base + 2);
+          if (base < 75) return base + 1;
+          // Tiến chậm dần khi gần 94% trong lúc đợi GPU trả ảnh về
+          return Math.min(94, Number((base + 0.4).toFixed(1)));
+        });
+      }, 500);
+      return () => clearInterval(smoothTimer);
+    }
+  }, [status, progress.percent]);
+
+  const roundedPercent = Math.min(99, Math.round(displayPercent));
+  const isBusy = status === 'processing' || status === 'preparing';
+
+  const currentStageIndex = !isBusy
+    ? activePersonBlob
+      ? 0
+      : -1
+    : roundedPercent < 26
+      ? 0
+      : roundedPercent < 48
+        ? 1
+        : roundedPercent < 84
+          ? 2
+          : 3;
+
+  const liveStageTitle = !isBusy
+    ? activePersonBlob
+      ? 'Đã sẵn sàng xử lý trang phục'
+      : 'Đang chờ ảnh đầu vào'
+    : roundedPercent < 26
+      ? 'Đang tối ưu & chuẩn hóa ảnh đầu vào'
+      : roundedPercent < 48
+        ? progress.stage || 'Đang kết nối máy chủ GPU AI'
+        : roundedPercent < 76
+          ? category === 'upper_body'
+            ? 'Đang phân tích dáng & may đo áo lên cơ thể'
+            : 'Đang phân tích dáng & may đo trang phục'
+          : roundedPercent < 94
+            ? 'Đang cân chỉnh nếp vải, ánh sáng & độ nét'
+            : 'Đang hoàn thiện & tải ảnh kết quả';
+
+  const liveStageDetail = !isBusy
+    ? activePersonBlob
+      ? 'Nhấn nút bên dưới để bắt đầu thử đồ.'
+      : 'Tải ảnh, chụp trực tiếp hoặc chọn Mẫu Studio.'
+    : tokenNotice || progress.detail;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -438,24 +505,30 @@ export default function TryOnModal({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {/* Hiển thị tiến trình % khi đang thử đồ hoặc Huy hiệu Studio HD */}
-            {status === 'processing' ? (
-              <div className="tryon-header-progress-pill">
+            {/* Thanh trạng thái thu gọn trên Header (không dùng số giây) */}
+            {isBusy ? (
+              <div className="tryon-header-progress-pill" role="status" aria-live="polite">
                 <span className="tryon-header-progress-dot" />
-                <span>Tiến trình:</span>
-                <strong className="font-mono text-accent-gold">{progress.percent}%</strong>
+                <span className="hidden sm:inline text-[0.68rem] text-zinc-200">Đang xử lý</span>
+                <div className="tryon-header-mini-bar" aria-hidden="true">
+                  <div
+                    className="tryon-header-mini-bar-fill"
+                    style={{ width: `${Math.max(8, roundedPercent)}%` }}
+                  />
+                </div>
+                <strong className="font-mono text-accent-gold text-[0.7rem]">{roundedPercent}%</strong>
               </div>
             ) : (
               <div className="tryon-header-status-pill">
                 {qualityMode === 'fast' ? (
                   <>
                     <Zap size={11} className="text-yellow-400" />
-                    <span>Thử Nhanh (~15s)</span>
+                    <span>Chế Độ Thử Nhanh</span>
                   </>
                 ) : (
                   <>
                     <Sparkles size={11} className="text-accent-gold" />
-                    <span>Chuẩn Nét HD (32 Steps)</span>
+                    <span>Chuẩn Nét HD Studio</span>
                   </>
                 )}
               </div>
@@ -473,6 +546,16 @@ export default function TryOnModal({
           </div>
         </div>
 
+        {/* Dải thanh tiến trình chạy dọc sát dưới Header khi đang xử lý */}
+        {isBusy && (
+          <div className="tryon-top-progress-ribbon" aria-hidden="true">
+            <div
+              className="tryon-top-progress-ribbon-fill"
+              style={{ width: `${Math.max(6, roundedPercent)}%` }}
+            />
+          </div>
+        )}
+
         {/* Màn hình kết quả đã hoàn thành */}
         {status === 'success' && result ? (
           <div className="tryon-body">
@@ -480,7 +563,7 @@ export default function TryOnModal({
               <div className="text-center space-y-1 mb-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-accent-gold uppercase tracking-wider">
                   <CheckCircle2 size={14} />
-                  Kết quả thử đồ AI hoàn tất ({result.executionTimeSec}s)
+                  Kết quả thử đồ AI hoàn tất
                 </div>
                 <p className="text-xs text-content-muted">
                   Giữ nút <strong>"Xem ảnh gốc"</strong> bên dưới để so sánh Before / After
@@ -576,7 +659,11 @@ export default function TryOnModal({
                   stopCamera();
                   setActiveTab('preset');
                   if (!selectedPresetId && STUDIO_MODEL_PRESETS.length > 0) {
-                    void handleSelectPreset(STUDIO_MODEL_PRESETS[0]);
+                    const defaultPreset =
+                      category === 'dresses'
+                        ? STUDIO_MODEL_PRESETS.find((p) => p.id === 'female-fullbody-2') || STUDIO_MODEL_PRESETS[0]
+                        : STUDIO_MODEL_PRESETS[0];
+                    void handleSelectPreset(defaultPreset);
                   }
                 }}
                 disabled={status === 'processing'}
@@ -779,17 +866,12 @@ export default function TryOnModal({
                           <Upload size={28} className="text-accent-gold" />
                         </div>
 
-                        <span className="tryon-dropzone-badge">
-                          <Sparkles size={11} />
-                          Phòng Thử Đồ Chuẩn Studio
-                        </span>
-
                         <h4 className="tryon-dropzone-title">
-                          Kéo & Thả Ảnh Vào Đây Hoặc Nhấn Tải Lên
+                          Kéo thả hoặc nhấn để tải ảnh
                         </h4>
 
                         <p className="tryon-dropzone-desc">
-                          Hỗ trợ định dạng <strong>JPG, PNG, WEBP</strong>. Tỉ lệ chuẩn <strong>3:4</strong> (768×1024) cho độ ôm dáng và hiển thị trang phục hoàn hảo nhất.
+                          Hỗ trợ <strong>JPG, PNG, WEBP</strong> (chuẩn 3:4)
                         </p>
 
                         <button
@@ -801,21 +883,21 @@ export default function TryOnModal({
                           }}
                         >
                           <Upload size={13} />
-                          Chọn ảnh từ thiết bị
+                          Chọn ảnh từ máy
                         </button>
 
                         <div className="tryon-dropzone-tips">
                           <span className="tryon-dropzone-tip">
                             <CheckCircle2 size={12} className="text-accent-gold" />
-                            Đứng thẳng người
+                            Đứng thẳng
                           </span>
                           <span className="tryon-dropzone-tip">
                             <CheckCircle2 size={12} className="text-accent-gold" />
-                            Ánh sáng rõ nét
+                            Đủ sáng
                           </span>
                           <span className="tryon-dropzone-tip">
                             <CheckCircle2 size={12} className="text-accent-gold" />
-                            Thấy rõ vóc dáng
+                            Rõ dáng
                           </span>
                         </div>
 
@@ -828,12 +910,16 @@ export default function TryOnModal({
                             stopCamera();
                             setActiveTab('preset');
                             if (!selectedPresetId && STUDIO_MODEL_PRESETS.length > 0) {
-                              void handleSelectPreset(STUDIO_MODEL_PRESETS[0]);
+                              const defaultPreset =
+                                category === 'dresses'
+                                  ? STUDIO_MODEL_PRESETS.find((p) => p.id === 'female-fullbody-2') || STUDIO_MODEL_PRESETS[0]
+                                  : STUDIO_MODEL_PRESETS[0];
+                              void handleSelectPreset(defaultPreset);
                             }
                           }}
                         >
                           <UserCheck size={13} />
-                          <span>Đang mặc quần short? <strong>Thử trên Người mẫu Studio</strong></span>
+                          <span>Chưa có ảnh? <strong>Thử trên Mẫu Studio</strong></span>
                         </button>
                       </div>
                     )}
@@ -844,13 +930,8 @@ export default function TryOnModal({
                 {activeTab === 'preset' && (
                   <div className="tryon-preset-container">
                     <div className="tryon-preset-banner">
-                      <Sparkles size={16} className="shrink-0 text-accent-gold mt-0.5" />
-                      <div>
-                        <strong>Giải pháp khi bạn đang mặc quần short hoặc đồ ở nhà:</strong>
-                        <p className="mt-0.5 opacity-90 text-[0.7rem]">
-                          Các người mẫu studio bên dưới đều mặc sẵn <strong>Quần dài & Áo basic</strong> chuẩn form đứng thẳng. AI sẽ bóc tách và may đo chiếc quần tây/váy đầm trọn vẹn 100% xuống mắt cá chân!
-                        </p>
-                      </div>
+                      <Sparkles size={15} className="shrink-0 text-accent-gold mt-0.5" />
+                      <span>Chọn mẫu vóc dáng bên dưới để ướm thử trang phục ngay.</span>
                     </div>
 
                     <div className="tryon-preset-grid">
@@ -946,19 +1027,19 @@ export default function TryOnModal({
                   </div>
                 </div>
 
-                {/* Bộ chọn Chế độ tốc độ & chất lượng (Nhanh vs HD) */}
+                {/* Bộ chọn Chế độ tốc độ & chất lượng (Nhanh vs HD - không hiển thị số giây) */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[0.7rem] text-content-secondary font-semibold uppercase tracking-wider">
                     <span>Chế độ thử đồ:</span>
                     <span className="text-accent-gold font-bold normal-case">
-                      {qualityMode === 'fast' ? '⚡ Thử nhanh (~12-15s)' : '✨ Chuẩn nét HD (~25s)'}
+                      {qualityMode === 'fast' ? 'Ưu tiên tốc độ' : 'Ưu tiên độ chi tiết'}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 bg-surface-dark p-1 border border-line-light rounded-md text-[0.7rem]">
                     <button
                       type="button"
                       onClick={() => setQualityMode('fast')}
-                      disabled={status === 'processing'}
+                      disabled={isBusy}
                       className={cn(
                         'py-1.5 px-2 rounded font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer',
                         qualityMode === 'fast'
@@ -966,13 +1047,13 @@ export default function TryOnModal({
                           : 'text-content-muted hover:text-white'
                       )}
                     >
-                      <Zap size={11} className={qualityMode === 'fast' ? 'text-surface-dark' : 'text-yellow-400'} />
-                      <span>⚡ Thử Nhanh (15s)</span>
+                      <Zap size={12} className={qualityMode === 'fast' ? 'text-surface-dark' : 'text-yellow-400'} />
+                      <span>Thử Nhanh</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setQualityMode('hd')}
-                      disabled={status === 'processing'}
+                      disabled={isBusy}
                       className={cn(
                         'py-1.5 px-2 rounded font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer',
                         qualityMode === 'hd'
@@ -980,8 +1061,8 @@ export default function TryOnModal({
                           : 'text-content-muted hover:text-white'
                       )}
                     >
-                      <Sparkles size={11} className={qualityMode === 'hd' ? 'text-surface-dark' : 'text-accent-gold'} />
-                      <span>✨ Nét HD Studio</span>
+                      <Sparkles size={12} className={qualityMode === 'hd' ? 'text-surface-dark' : 'text-accent-gold'} />
+                      <span>Nét HD Studio</span>
                     </button>
                   </div>
                 </div>
@@ -1016,38 +1097,76 @@ export default function TryOnModal({
                   </div>
                 </div>
 
-                {/* Khu vực trạng thái tiến trình AI với % nổi bật */}
-                {status === 'processing' && (
-                  <div className="p-3.5 bg-surface-dark border border-accent-gold/40 rounded-lg space-y-2.5 shadow-lg">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-accent-gold flex items-center gap-1.5">
-                        <Sparkles size={14} className="animate-spin text-accent-gold" />
-                        {progress.stage}
-                      </span>
-                      <span className="font-mono text-accent-gold font-extrabold text-sm tracking-wide">
-                        {progress.percent}%
-                      </span>
-                    </div>
+                {/* Thanh theo dõi quy trình xử lý AI trực quan (4 chặng) */}
+                <div
+                  className={cn('tryon-pipeline-box', isBusy && 'is-processing')}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-white flex items-center gap-1.5 min-w-0">
+                      {isBusy ? (
+                        <Sparkles size={13} className="animate-spin text-accent-gold shrink-0" />
+                      ) : activePersonBlob ? (
+                        <CheckCircle2 size={13} className="text-accent-gold shrink-0" />
+                      ) : (
+                        <Upload size={13} className="text-zinc-400 shrink-0" />
+                      )}
+                      <span className="truncate">{liveStageTitle}</span>
+                    </span>
+                    <span className="font-mono text-[0.72rem] font-extrabold text-accent-gold shrink-0">
+                      {isBusy ? `${roundedPercent}%` : activePersonBlob ? 'Sẵn sàng' : 'Chờ ảnh'}
+                    </span>
+                  </div>
 
-                    {/* Progress Bar với gradient vàng bóng bẩy */}
-                    <div className="w-full bg-black/60 h-2.5 rounded-full overflow-hidden border border-accent-gold/25 p-0.5">
-                      <div
-                        className="h-full bg-gradient-to-r from-accent-gold/80 via-accent-gold to-yellow-300 rounded-full transition-all duration-300 shadow-[0_0_12px_rgba(230,202,133,0.5)]"
-                        style={{ width: `${progress.percent}%` }}
-                      />
-                    </div>
+                  {/* Thanh tiến trình chính có hiệu ứng ánh kim chuyển động */}
+                  <div className="tryon-pipeline-track" aria-hidden="true">
+                    <div
+                      className={cn(
+                        'tryon-pipeline-fill',
+                        isBusy && 'shimmer',
+                        !isBusy && activePersonBlob && 'ready'
+                      )}
+                      style={{
+                        width: isBusy ? `${Math.max(8, roundedPercent)}%` : activePersonBlob ? '18%' : '0%',
+                      }}
+                    />
+                  </div>
 
-                    <div className="text-[0.72rem] text-content-secondary line-clamp-1">
-                      {progress.detail}
-                    </div>
+                  {/* 4 mốc công đoạn để người dùng biết AI đang làm tới đâu */}
+                  <div className="tryon-pipeline-steps" aria-hidden="true">
+                    {['Tối ưu ảnh', 'Kết nối GPU', 'May đo AI', 'Hoàn thiện'].map((stepLabel, idx) => {
+                      const isDone = isBusy && currentStageIndex > idx;
+                      const isCurrent = isBusy
+                        ? currentStageIndex === idx
+                        : Boolean(activePersonBlob) && idx === 0;
+                      return (
+                        <div
+                          key={stepLabel}
+                          className={cn(
+                            'tryon-pipeline-step',
+                            isDone && 'done',
+                            isCurrent && 'current'
+                          )}
+                        >
+                          <span className="tryon-pipeline-dot" />
+                          <span>{stepLabel}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                    {/* Fashion Tip */}
-                    <div className="pt-2 border-t border-line-light text-[0.68rem] text-content-muted italic flex items-start gap-1.5">
+                  <p className="m-0 text-[0.7rem] text-zinc-400 leading-snug line-clamp-2">
+                    {liveStageDetail}
+                  </p>
+
+                  {isBusy && (
+                    <div className="pt-2 border-t border-white/8 text-[0.68rem] text-content-muted italic flex items-start gap-1.5">
                       <span className="text-accent-gold shrink-0">💡</span>
                       <span className="line-clamp-2">{FASHION_TIPS[tipIndex]}</span>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {/* Thông báo lỗi nếu có */}
                 {status === 'error' && (
@@ -1060,35 +1179,29 @@ export default function TryOnModal({
                   </div>
                 )}
 
-                {!activePersonBlob && status !== 'processing' && (
-                  <p className="tryon-photo-hint">
-                    Chụp hoặc tải ảnh toàn thân để bắt đầu thử trang phục.
-                  </p>
-                )}
-
-                {/* Nút bấm Thử Đồ Bằng AI Engine */}
+                {/* Nút bấm Thử Đồ Bằng AI Engine (không hiển thị số giây) */}
                 <button
                   type="button"
                   className="tryon-btn-action"
                   onClick={handleStartTryOn}
-                  disabled={status === 'processing' || !activePersonBlob}
+                  disabled={isBusy || !activePersonBlob}
                 >
                   {qualityMode === 'fast' ? <Zap size={16} /> : <Sparkles size={16} />}
-                  {status === 'processing'
-                    ? `AI Đang Xử Lý (${progress.percent}%)…`
+                  {isBusy
+                    ? `Đang Xử Lý Trang Phục (${roundedPercent}%)…`
                     : !activePersonBlob
                       ? 'Vui Lòng Thêm Ảnh Để Bắt Đầu'
                       : qualityMode === 'fast'
                         ? category === 'lower_body'
-                          ? '⚡ Thử Quần Nhanh (~15s)'
+                          ? 'Thử Quần Nhanh'
                           : category === 'dresses'
-                            ? '⚡ Thử Váy Nhanh (~15s)'
-                            : '⚡ Thử Áo Nhanh (~15s)'
+                            ? 'Thử Váy Nhanh'
+                            : 'Thử Áo Nhanh'
                         : category === 'lower_body'
-                          ? '✨ Thử Quần Nét HD Studio'
+                          ? 'Thử Quần Nét HD Studio'
                           : category === 'dresses'
-                            ? '✨ Thử Váy Nét HD Studio'
-                            : '✨ Thử Áo Nét HD IDM-VTON'}
+                            ? 'Thử Váy Nét HD Studio'
+                            : 'Thử Áo Nét HD Studio'}
                 </button>
               </div>
             </div>
