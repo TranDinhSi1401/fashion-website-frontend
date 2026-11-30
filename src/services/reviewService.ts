@@ -1,9 +1,11 @@
 import apiClient from './apiClient';
 import { ApiResponse } from '../types/api';
 import {
+  HandleReviewPayload,
   ProductReviewImageResponse,
   ProductReviewResponse,
   ProductReviewUpsertPayload,
+  ReportReviewPayload,
   ReviewPageResponse,
   ReviewSummaryResponse,
   ReviewableOrderItemResponse,
@@ -190,5 +192,47 @@ export const reviewService = {
       { timeout: 60000 }
     );
     return res.data?.data || '';
+  },
+
+  /**
+   * Bước 1: Khách hàng báo cáo đánh giá vi phạm
+   */
+  async reportReview(
+    reviewId: number,
+    payload: ReportReviewPayload
+  ): Promise<ApiResponse<ProductReviewResponse>> {
+    const res = await apiClient.post<ApiResponse<ProductReviewResponse>>(
+      `/product-reviews/${reviewId}/report`,
+      payload
+    );
+    return res.data;
+  },
+
+  /**
+   * Bước 2: Admin / Staff lấy chi tiết 1 đánh giá để xử lý
+   */
+  async getAdminReviewById(
+    reviewId: number | string,
+    signal?: AbortSignal
+  ): Promise<ApiResponse<ProductReviewResponse>> {
+    const res = await apiClient.get<ApiResponse<ProductReviewResponse>>(
+      `/admin/product-reviews/${reviewId}`,
+      { signal }
+    );
+    return res.data;
+  },
+
+  /**
+   * Bước 2: Admin / Staff xử lý đánh giá (DELETE | HIDE | DISMISS)
+   */
+  async handleAdminReview(
+    reviewId: number,
+    payload: HandleReviewPayload
+  ): Promise<ApiResponse<ProductReviewResponse>> {
+    const res = await apiClient.post<ApiResponse<ProductReviewResponse>>(
+      `/admin/product-reviews/${reviewId}/handle`,
+      payload
+    );
+    return res.data;
   },
 };
