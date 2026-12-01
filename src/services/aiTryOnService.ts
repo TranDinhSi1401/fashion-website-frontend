@@ -198,7 +198,14 @@ export class AiTryOnService {
   }
 
   /**
-   * Xử lý thử đồ AI thông minh với kiến trúc Dual AI Engine & Auto Token Failover
+   * LUỒNG XỬ LÝ CHÍNH (CORE PIPELINE):
+   * Điều phối thử đồ ảo với kiến trúc Dual AI Engine & Auto Token Failover:
+   * - Bước 1: Tiền xử lý & chuẩn hóa cả ảnh người và ảnh trang phục về chuẩn 3:4 (768x1024) qua HTML5 Canvas.
+   * - Bước 2: Định tuyến thông minh theo danh mục:
+   *    + Quần / Váy ('lower_body' | 'dresses') -> gọi OOTDiffusion (/process_dc).
+   *    + Áo ('upper_body') -> dịch CLIP prompt tiếng Anh và gọi IDM-VTON (/tryon).
+   * - Bước 3: Bắt lỗi hạn mức GPU (429 / ZeroGPU Quota) -> tự động xoay vòng sang Token Hugging Face dự phòng và thử lại.
+   * - Bước 4: Bóc tách URL ảnh kết quả từ Gradio Gallery và trả về TryOnResult cho Modal hiển thị Before/After.
    */
   public async generateTryOn(options: TryOnRequestOptions): Promise<TryOnResult> {
     const startTime = Date.now();
