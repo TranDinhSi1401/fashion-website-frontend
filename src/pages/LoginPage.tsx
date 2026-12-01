@@ -12,7 +12,7 @@ import {
   Check,
   ShieldCheck,
   ShoppingBag,
-  Heart,
+  Gem,
 } from "lucide-react";
 import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
@@ -238,7 +238,7 @@ export default function LoginPage() {
               Theo dõi đơn hàng
             </span>
             <span className={styles.loginFeaturePill}>
-              <Heart size={13} className={styles.goldIcon} />
+              <Gem size={13} className={styles.goldIcon} />
               Sản phẩm cao cấp
             </span>
             <span className={styles.loginFeaturePill}>
