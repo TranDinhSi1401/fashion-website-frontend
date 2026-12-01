@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus, EyeOff, ArrowUpRight } from 'lucide-react';
 import { dashboardService, type StockAlertPage, type StockAlert } from '../../services/dashboardService';
 import { extractErrorMessage } from '../../utils/format';
-import styles from '../../pages/AdminDashboardPage.module.css';
+import styles from '../../pages/AdminProductStatisticsPage.module.css';
 import { Select } from '../ui';
 
 const number = (value: number) => value.toLocaleString('vi-VN');

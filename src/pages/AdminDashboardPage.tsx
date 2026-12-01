@@ -1,187 +1,488 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ArrowDown, Minus, Package, Layers, Sparkles, RefreshCw, AlertTriangle, ShoppingBag, CalendarDays, ChevronRight, ImageOff, CheckCircle2 } from 'lucide-react';
+import { CalendarDays, RefreshCw, ShoppingCart, CircleDollarSign, RotateCcw, Package, PackageCheck, Clock3, Ban, ChevronRight, CheckCircle2, ArrowUp, ArrowDown, Minus, AlertTriangle } from 'lucide-react';
 import AdminNav from '../components/admin/AdminNav';
 import StockAlertsTable from '../components/admin/StockAlertsTable';
-import { Button, Input } from '../components/ui';
+import { Button, Input, Select } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import { dashboardService, type ProductStatistics } from '../services/dashboardService';
-import { extractErrorMessage } from '../utils/format';
+import { returnStatisticsService } from '../services/returnStatisticsService';
+import {
+  orderService,
+  type OrderOverviewStatistics,
+  type RevenueStatistics,
+  type NetRevenueStatistics,
+  type OrderStatusStatistics,
+  type PaymentStatistics,
+  type AverageOrderValueStatistics,
+} from '../services/orderService';
+import type { ReturnOverviewStatistics } from '../types/returnStatistics';
+import { extractErrorMessage, formatCurrencyVND } from '../utils/format';
 import styles from './AdminDashboardPage.module.css';
+import productDashboardStyles from './AdminProductStatisticsPage.module.css';
 
-const number = (value: number) => value.toLocaleString('vi-VN');
-const ratio = (value: number, total: number) => total ? (value / total * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '0';
-const date = (value: string) => new Date(value).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' });
+type Period = 'day' | 'month' | 'year';
+
 const todayDate = () => {
   const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
   return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)!.value).join('-');
 };
 const daysBefore = (value: string, days: number) => {
-  const result = new Date(value + 'T00:00:00Z'); result.setUTCDate(result.getUTCDate() - days);
-  return result.toISOString().slice(0, 10);
+  const date = new Date(value + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+};
+const currentMonthRange = (today: string) => ({
+  from: `${today.slice(0, 7)}-01`,
+  to: today,
+});
+const previousMonthToDateRange = (range: { from: string; to: string }) => {
+  const [year, month] = range.from.split('-').map(Number);
+  const previousMonthStart = new Date(Date.UTC(year, month - 2, 1));
+  const previousMonthDays = new Date(Date.UTC(year, month - 1, 0)).getUTCDate();
+  const currentPeriodDays =
+    Math.floor(
+      (Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) /
+        86_400_000
+    ) + 1;
+  const previousMonthEnd = new Date(
+    Date.UTC(year, month - 2, Math.min(currentPeriodDays, previousMonthDays))
+  );
+  return {
+    from: previousMonthStart.toISOString().slice(0, 10),
+    to: previousMonthEnd.toISOString().slice(0, 10),
+  };
 };
 const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
-const productLink = (name: string) => `/admin/products?keyword=${encodeURIComponent(name)}`;
+const number = (value: number) => value.toLocaleString('vi-VN');
+const percentage = (value: number) =>
+  value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+const formatCompactCurrency = (value: number) => {
+  const units = [
+    { threshold: 1_000_000_000, suffix: ' tỷ' },
+    { threshold: 1_000_000, suffix: ' tr' },
+    { threshold: 1_000, suffix: 'K' },
+  ];
+  const unit = units.find(({ threshold }) => Math.abs(value) >= threshold);
+  if (!unit) return number(value);
 
-function Trend({ current, previous }: { current: number; previous: number }) {
-  const delta = current - previous;
-  const Icon = delta > 0 ? ArrowUp : delta < 0 ? ArrowDown : Minus;
-  const label = delta === 0 ? 'Không đổi' : `${delta > 0 ? '+' : '−'}${number(Math.abs(delta))}`;
-  const percent = previous > 0 ? ` (${ratio(Math.abs(delta), previous)}%)` : delta > 0 ? ' · Mới phát sinh' : '';
-  return <span className={`${styles.trend} ${delta > 0 ? styles.positive : delta < 0 ? styles.negative : styles.neutral}`} title={`Kỳ này: ${number(current)} · Kỳ trước: ${number(previous)}`}><Icon size={13} aria-hidden="true" />{label}{delta !== 0 && percent}</span>;
+  const formatted = (value / unit.threshold).toLocaleString('en-US', {
+    maximumFractionDigits: 1,
+  });
+  return `${formatted}${unit.suffix}`;
+};
+
+function MonthComparison({
+  current,
+  previous,
+  format = number,
+}: {
+  current: number;
+  previous: number;
+  format?: (value: number) => string;
+}) {
+  const difference = current - previous;
+  const Icon = difference > 0 ? ArrowUp : difference < 0 ? ArrowDown : Minus;
+  const colorClass = difference > 0
+    ? styles.comparisonGood
+    : difference < 0
+      ? styles.comparisonBad
+      : styles.comparisonNeutral;
+  const change =
+    difference === 0
+      ? 'Không đổi'
+      : previous === 0
+        ? `${difference > 0 ? '+' : '−'}${format(Math.abs(difference))} · mới phát sinh`
+        : `${difference > 0 ? '+' : '−'}${format(Math.abs(difference))} (${difference > 0 ? '+' : '−'}${percentage((Math.abs(difference) / previous) * 100)}%)`;
+
+  return (
+    <span
+      className={`${styles.comparison} ${colorClass}`}
+      title={`Tháng này: ${format(current)} · Cùng kỳ tháng trước: ${format(previous)}`}
+    >
+      <Icon size={13} aria-hidden="true" />
+      {change}
+    </span>
+  );
 }
 
-export default function AdminDashboardPage() {
-  const [data, setData] = useState<ProductStatistics | null>(null);
+const statusLabels: Record<keyof OrderStatusStatistics['counts'], string> = {
+  PENDING_PAYMENT: 'Chờ thanh toán',
+  PROCESSING: 'Đang xử lý',
+  SHIPPING: 'Đang giao',
+  DELIVERED: 'Đã giao',
+  CANCELLED: 'Đã hủy',
+  RETURNED: 'Đã trả',
+};
+
+export default function AdminDashboardPage({ dashboard = false }: { dashboard?: boolean }) {
+  const { isAdmin } = useAuth();
+  const today = todayDate();
+  const [appliedRange, setAppliedRange] = useState(() =>
+    dashboard ? currentMonthRange(today) : { from: daysBefore(today, 29), to: today }
+  );
+  const [draftRange, setDraftRange] = useState(appliedRange);
+  const [period, setPeriod] = useState<Period>('day');
+  const [overview, setOverview] = useState<OrderOverviewStatistics | null>(null);
+  const [revenue, setRevenue] = useState<RevenueStatistics | null>(null);
+  const [netRevenue, setNetRevenue] = useState<NetRevenueStatistics | null>(null);
+  const [previousOverview, setPreviousOverview] = useState<OrderOverviewStatistics | null>(null);
+  const [previousRevenue, setPreviousRevenue] = useState<RevenueStatistics | null>(null);
+  const [previousNetRevenue, setPreviousNetRevenue] = useState<NetRevenueStatistics | null>(null);
+  const [status, setStatus] = useState<OrderStatusStatistics | null>(null);
+  const [payment, setPayment] = useState<PaymentStatistics | null>(null);
+  const [average, setAverage] = useState<AverageOrderValueStatistics | null>(null);
+  const [returnOverview, setReturnOverview] = useState<ReturnOverviewStatistics | null>(null);
+  const [productStatistics, setProductStatistics] = useState<ProductStatistics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [reload, setReload] = useState(0);
-  const [days, setDays] = useState(30);
-  const [rangeMode, setRangeMode] = useState<'preset' | 'custom'>('preset');
-  const [draftRange, setDraftRange] = useState(() => ({ from: daysBefore(todayDate(), 29), to: todayDate() }));
-  const [appliedRange, setAppliedRange] = useState<{ from: string; to: string } | null>(null);
   const [rangeError, setRangeError] = useState('');
-  const [showRange, setShowRange] = useState(false);
-  const rangeControl = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!showRange) return;
-    const outside = (event: PointerEvent) => {
-      if (!rangeControl.current?.contains(event.target as Node)) setShowRange(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setShowRange(false);
-        rangeControl.current?.querySelector('button')?.focus({ preventScroll: true });
-      }
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [showRange]);
-  const [topLimit, setTopLimit] = useState(5);
-  const [draftTop, setDraftTop] = useState('5');
-  const [topError, setTopError] = useState('');
-  const today = todayDate();
+  const [reload, setReload] = useState(0);
+  const comparisonRange = useMemo(
+    () => (dashboard ? previousMonthToDateRange(appliedRange) : null),
+    [dashboard, appliedRange]
+  );
 
   useEffect(() => {
     const controller = new AbortController();
-    dashboardService.getProductStatistics(controller.signal, days, { topLimit, ...appliedRange }).then(result => {
-      if (!controller.signal.aborted) {
-        if (!result.insights) throw new Error('Backend cần cập nhật để tải thống kê so sánh.');
-        setData(result);
-      }
-    }).catch(reason => {
-      if (!controller.signal.aborted) setError(extractErrorMessage(reason, 'Không tải được thống kê sản phẩm. Vui lòng thử lại.'));
-    }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [reload, days, topLimit, appliedRange]);
 
-  const refresh = () => { setLoading(true); setError(''); setReload(v => v + 1); };
-  const changePeriod = (value: number) => {
-    setRangeMode('preset'); setRangeError(''); setShowRange(false);
-    if (value !== days || appliedRange) { setLoading(true); setError(''); setDays(value); setAppliedRange(null); }
-  };
+    const loadStatistics = async () => {
+      try {
+        const [overviewData, paymentData, returnOverviewData, productStatisticsData] = await Promise.all([
+          orderService.getOrderOverviewStatistics(appliedRange, controller.signal),
+          orderService.getPaymentStatistics(appliedRange, controller.signal),
+          dashboard ? returnStatisticsService.getOverview(appliedRange, controller.signal) : Promise.resolve(null),
+          dashboard ? dashboardService.getProductStatistics(controller.signal, 30, { topLimit: 5, ...appliedRange }) : Promise.resolve(null),
+        ]);
+        if (controller.signal.aborted) return;
+        setOverview(overviewData);
+        setPayment(paymentData);
+        setReturnOverview(returnOverviewData);
+        setProductStatistics(productStatisticsData);
+
+        if (isAdmin) {
+          const [revenueData, netRevenueData, statusData, averageData] = await Promise.all([
+            orderService.getOrderRevenueStatistics(dashboard ? 'day' : period, appliedRange, controller.signal),
+            orderService.getOrderNetRevenueStatistics(period, appliedRange, controller.signal),
+            orderService.getOrderStatusStatistics(appliedRange, controller.signal),
+            dashboard ? Promise.resolve(null) : orderService.getAverageOrderValueStatistics(appliedRange, controller.signal),
+          ]);
+          if (controller.signal.aborted) return;
+          let previousOverviewData: OrderOverviewStatistics | null = null;
+          let previousRevenueData: RevenueStatistics | null = null;
+          let previousNetRevenueData: NetRevenueStatistics | null = null;
+
+          if (dashboard && comparisonRange) {
+            [
+              previousOverviewData,
+              previousRevenueData,
+              previousNetRevenueData,
+            ] = await Promise.all([
+              orderService.getOrderOverviewStatistics(comparisonRange, controller.signal),
+              orderService.getOrderRevenueStatistics('day', comparisonRange, controller.signal),
+              orderService.getOrderNetRevenueStatistics('day', comparisonRange, controller.signal),
+            ]);
+            if (controller.signal.aborted) return;
+          }
+
+          setRevenue(revenueData);
+          setNetRevenue(netRevenueData);
+          setStatus(statusData);
+          setAverage(averageData);
+          setPreviousOverview(previousOverviewData);
+          setPreviousRevenue(previousRevenueData);
+          setPreviousNetRevenue(previousNetRevenueData);
+        } else {
+          const statuses: Array<keyof OrderStatusStatistics['counts']> = ['PENDING_PAYMENT', 'PROCESSING', 'SHIPPING', 'DELIVERED', 'CANCELLED', 'RETURNED'];
+          const entries = await Promise.all(statuses.map(async orderStatus => {
+            const response = await orderService.searchOrders({ order_status: orderStatus, page: 0 });
+            return [orderStatus, response.data?.page?.totalElements ?? 0] as const;
+          }));
+          if (controller.signal.aborted) return;
+          const counts: OrderStatusStatistics['counts'] = {
+            PENDING_PAYMENT: 0,
+            PROCESSING: 0,
+            SHIPPING: 0,
+            DELIVERED: 0,
+            CANCELLED: 0,
+            RETURNED: 0,
+          };
+          entries.forEach(([orderStatus, count]) => { counts[orderStatus] = count; });
+          setStatus({ totalOrders: entries.reduce((total, [, count]) => total + count, 0), counts });
+          setRevenue(null);
+          setNetRevenue(null);
+          setAverage(null);
+          setPreviousOverview(null);
+          setPreviousRevenue(null);
+          setPreviousNetRevenue(null);
+        }
+      } catch (reason) {
+        if (!controller.signal.aborted) setError(extractErrorMessage(reason, 'Không tải được thống kê đơn hàng.'));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+
+    void loadStatistics();
+    return () => controller.abort();
+  }, [appliedRange, period, reload, isAdmin, dashboard, comparisonRange]);
+
   const applyRange = (event: FormEvent) => {
     event.preventDefault();
-    if (!validDate(draftRange.from) || !validDate(draftRange.to)) { setRangeError('Chọn đủ từ ngày và đến ngày hợp lệ.'); return; }
-    if (draftRange.from < '1000-01-01') { setRangeError('Ngày bắt đầu phải từ năm 1000.'); return; }
-    if (draftRange.from > draftRange.to) { setRangeError('Từ ngày phải trước hoặc bằng đến ngày.'); return; }
-    if (draftRange.to > today) { setRangeError('Không chọn ngày trong tương lai.'); return; }
-    setRangeError(''); setRangeMode('custom'); setShowRange(false);
-    rangeControl.current?.querySelector('button')?.focus({ preventScroll: true });
-    if (appliedRange?.from !== draftRange.from || appliedRange?.to !== draftRange.to) {
-      setLoading(true); setError(''); setAppliedRange({ ...draftRange });
+    if (!validDate(draftRange.from) || !validDate(draftRange.to)) {
+      setRangeError('Chọn đủ ngày bắt đầu và ngày kết thúc hợp lệ.');
+      return;
+    }
+    if (draftRange.from > draftRange.to) {
+      setRangeError('Từ ngày phải trước hoặc bằng đến ngày.');
+      return;
+    }
+    if (draftRange.to > today) {
+      setRangeError('Không thể chọn ngày trong tương lai.');
+      return;
+    }
+    setRangeError('');
+    setError('');
+    if (draftRange.from !== appliedRange.from || draftRange.to !== appliedRange.to) {
+      setLoading(true);
+      setAppliedRange({ ...draftRange });
     }
   };
-  const applyTop = (event: FormEvent) => {
-    event.preventDefault();
-    const value = Number(draftTop);
-    if (!/^\d+$/.test(draftTop) || !Number.isInteger(value) || value < 1 || value > 100) { setTopError('Nhập số nguyên từ 1 đến 100.'); return; }
-    setTopError(''); setDraftTop(String(value));
-    if (value !== topLimit) { setLoading(true); setError(''); setTopLimit(value); }
-  };
-  const insight = data?.insights;
-  const priorities = data && insight ? [
-    { id: 'out-of-stock', count: data.outOfStockProducts, unit: 'sản phẩm', title: 'Hết hàng', description: 'Bổ sung tồn kho hoặc tạm ẩn sản phẩm chưa thể giao.', href: '/admin/products?isActive=true&inStock=false', action: 'Xem sản phẩm hết hàng' },
-    { id: 'low-stock', count: data.lowStockVariants, unit: 'biến thể', title: 'Tồn kho thấp', description: `Kiểm tra các SKU còn không quá ${data.lowStockThreshold} đơn vị để chủ động nhập thêm.`, href: '#stock-alerts', action: 'Xem cảnh báo tồn kho' },
-    { id: 'missing-variants', count: insight.productsWithoutVariants, unit: 'sản phẩm', title: 'Thiếu biến thể đang bán', description: 'Thêm hoặc bật biến thể màu, size để khách có thể chọn mua.', href: '/admin/products?isActive=true', action: 'Mở sản phẩm đang bật' },
-    { id: 'missing-images', count: insight.productsMissingImages, unit: 'sản phẩm', title: 'Thiếu ảnh sản phẩm', description: 'Bổ sung ảnh cho sản phẩm đang bật để khách xem trước khi mua.', href: '/admin/products?isActive=true', action: 'Mở sản phẩm đang bật' },
-  ].filter(item => item.count > 0) : [];
 
-  return <div className={`${styles.page} container py-8 sm:py-10`}>
-    <AdminNav title="Thống kê sản phẩm" subtitle="Nhìn rõ nhịp bán hàng, sức khỏe danh mục và việc cần ưu tiên."
-      actions={<Button variant="outline" size="sm" icon={RefreshCw} disabled={loading} onClick={refresh}>Làm mới</Button>} />
-    <section aria-label="Tổng quan sản phẩm" aria-busy={loading} className={styles.dashboard}>
-      <div className={styles.toolbar}>
-        {!loading && !error && data && insight && (
-        <div className={styles.periodNote}><span><strong>{date(insight.fromDate || insight.periodStart)} – {date(insight.toDate || insight.periodEnd)}</strong> so với {date(insight.previousPeriodStart)} – {date(new Date(new Date(insight.periodStart).getTime() - 1).toISOString())} · cùng độ dài</span><span>Cập nhật {new Date(data.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span></div>
-        )}
-        <div className={styles.periods} role="group" aria-label="Kỳ thống kê">
-          {[7, 30, 90].map(value => <Button key={value} type="button" size="sm" variant={rangeMode === 'preset' && days === value ? 'primary' : 'secondary'} aria-pressed={rangeMode === 'preset' && days === value} onClick={() => changePeriod(value)}>{value} ngày</Button>)}
-          <div className={styles.rangeControl} ref={rangeControl}>
-            <Button type="button" size="sm" icon={CalendarDays} variant={rangeMode === 'custom' ? 'primary' : 'secondary'} aria-pressed={rangeMode === 'custom'} aria-expanded={showRange} aria-haspopup="dialog" aria-controls="custom-statistics-range" onClick={() => {
-              if (!showRange) {
-                setDraftRange(appliedRange ?? { from: daysBefore(today, days - 1), to: today });
-                setRangeError('');
-              }
-              setShowRange(value => !value);
-            }}>Tùy chọn</Button>
-      {showRange && <form id="custom-statistics-range" className={styles.rangeForm} onSubmit={applyRange} role="dialog" aria-label="Chọn khoảng thời gian" noValidate>
-        <Input className={styles.rangeField} label="Từ ngày" type="date" aria-label="Thống kê từ ngày" value={draftRange.from} min="1000-01-01" max={draftRange.to && draftRange.to < today ? draftRange.to : today} required onChange={e => { setDraftRange(old => ({ ...old, from: e.target.value })); setRangeError(''); }} />
-        <Input className={styles.rangeField} label="Đến ngày" type="date" aria-label="Thống kê đến ngày" value={draftRange.to} min={draftRange.from || '1000-01-01'} max={today} required onChange={e => { setDraftRange(old => ({ ...old, to: e.target.value })); setRangeError(''); }} />
-        <Button type="submit" disabled={loading}>Áp dụng</Button>
-        {rangeError && <p role="alert" className={styles.filterError}>{rangeError}</p>}
-      </form>}
+  const chart = useMemo(() => {
+    const points = (revenue?.points ?? []).map(point => ({
+      ...point,
+      netRevenue: netRevenue?.points.find(netPoint => netPoint.label === point.label)?.netRevenue ?? 0,
+    }));
+    const max = Math.max(...points.flatMap(point => [point.revenue, point.netRevenue]), 1);
+    const width = 840;
+    const height = 280;
+    const padX = 72;
+    const padRight = 16;
+    const padY = 16;
+    const plotHeight = height - padY * 2;
+    const groupWidth = points.length ? (width - padX - padRight) / points.length : 0;
+    const barWidth = Math.min(20, groupWidth * 0.36);
+    const barGap = Math.min(4, groupWidth * 0.08);
+    const axisTicks = Array.from({ length: 5 }, (_, index) => ({
+      value: max * (1 - index / 4),
+      y: padY + index * (plotHeight / 4),
+    }));
+    const barGroups = points.map((point, index) => {
+      const center = padX + groupWidth * (index + 0.5);
+      const grossHeight = (point.revenue / max) * plotHeight;
+      const netHeight = (point.netRevenue / max) * plotHeight;
+      return {
+        center,
+        gross: { x: center - barWidth - barGap / 2, y: height - padY - grossHeight, height: grossHeight },
+        net: { x: center + barGap / 2, y: height - padY - netHeight, height: netHeight },
+      };
+    });
+    return { points, barGroups, barWidth, width, height, axisTicks, padX, padRight };
+  }, [revenue, netRevenue]);
+
+  const paymentMethodKeys = Object.keys(payment?.paymentMethods ?? {});
+
+  return (
+    <div className={`${styles.page} container py-8 sm:py-10`}>
+      <AdminNav
+        title={dashboard ? 'Dashboard' : 'Thống kê đơn hàng'}
+        subtitle={dashboard
+          ? `Tổng quan tháng ${Number(appliedRange.from.slice(5, 7))}/${appliedRange.from.slice(0, 4)} đến hiện tại · So sánh với tháng trước đến ngày tương ứng.`
+          : 'Theo dõi đơn hàng, trạng thái thanh toán và các chỉ số phù hợp với quyền truy cập.'}
+        actions={<Button variant="outline" size="sm" icon={RefreshCw} loading={loading} onClick={() => setReload(value => value + 1)}>Làm mới</Button>}
+      />
+
+      {!dashboard && (
+        <form className={styles.toolbar} onSubmit={applyRange} noValidate>
+          <div className={styles.dateFields}>
+            <Input label="Từ ngày" type="date" value={draftRange.from} min="1000-01-01" max={draftRange.to < today ? draftRange.to : today} onChange={event => { setDraftRange(old => ({ ...old, from: event.target.value })); setRangeError(''); }} />
+            <Input label="Đến ngày" type="date" value={draftRange.to} min={draftRange.from} max={today} onChange={event => { setDraftRange(old => ({ ...old, to: event.target.value })); setRangeError(''); }} />
           </div>
-        </div>
-      </div>
+          <Select label="Cách gom nhóm" value={period} onChange={event => {
+            const value = event.target.value as Period;
+            if (value !== period) {
+              setLoading(true);
+              setError('');
+              setPeriod(value);
+            }
+          }} options={[{ value: 'day', label: 'Theo ngày' }, { value: 'month', label: 'Theo tháng' }, { value: 'year', label: 'Theo năm' }]} />
+          <Button type="submit" icon={CalendarDays} loading={loading}>Áp dụng</Button>
+          {rangeError && <p role="alert" className={styles.filterError}>{rangeError}</p>}
+        </form>
+      )}
 
-      {loading && <p role="status" className={styles.message}>Đang tổng hợp số liệu...</p>}
-      {error && <div role="alert" className={styles.error}>{error} <button onClick={refresh}>Thử lại</button></div>}
-      {!loading && !error && data && insight && <>
-        <div className={styles.cards}>
-          <article className={styles.card}><div className={styles.cardLabel}><span>Danh mục hiện tại</span><Package size={18} /></div><strong>{number(data.totalProducts)}</strong><p>{number(data.activeProducts)} đang bật · {number(data.inactiveProducts)} đang ẩn</p><div className={styles.cardFooter}><span>{ratio(data.activeProducts, data.totalProducts)}% sản phẩm đang bật</span></div></article>
-          <article className={styles.card}><div className={styles.cardLabel}><span>Sản phẩm tạo mới</span><Sparkles size={18} /></div><strong>{number(insight.newProducts)}</strong><p>{insight.customRange ? 'Trong khoảng ngày đã chọn' : `Trong ${insight.periodDays} ngày đã chọn`}</p><div className={styles.cardFooter}><Trend current={insight.newProducts} previous={insight.previousNewProducts} /><small>Kỳ trước: {number(insight.previousNewProducts)}</small></div></article>
-          <article className={styles.card}><div className={styles.cardLabel}><span>Số lượng đã giao</span><ShoppingBag size={18} /></div><strong>{number(insight.deliveredUnits)}</strong><p>Đơn vị sản phẩm giao thành công</p><div className={styles.cardFooter}><Trend current={insight.deliveredUnits} previous={insight.previousDeliveredUnits} /><small>Kỳ trước: {number(insight.previousDeliveredUnits)}</small></div></article>
-          <article className={styles.card}><div className={styles.cardLabel}><span>Tồn kho hiện tại</span><Layers size={18} /></div><strong>{number(data.totalStock)}</strong><p>Đơn vị ở các biến thể đang bật</p><div className={styles.cardFooter}><span>{number(insight.hiddenStock)} đơn vị ở sản phẩm đang ẩn</span></div></article>
-        </div>
+      {loading && <p role="status" className={styles.message}>Đang tổng hợp số liệu đơn hàng...</p>}
+      {error && <div role="alert" className={styles.error}>{error}</div>}
 
-        <nav className={styles.quickChecks} aria-label="Việc cần kiểm tra">
-          <Link to="/admin/products?isActive=true&inStock=false"><span className={styles.checkIcon}><Package size={18} /></span><span><small>Sản phẩm hết hàng</small><strong className={data.outOfStockProducts ? styles.negative : ''}>{number(data.outOfStockProducts)}</strong></span><ChevronRight size={15} /></Link>
-          <a href="#stock-alerts"><span className={styles.checkIcon}><AlertTriangle size={18} /></span><span><small>Biến thể tồn thấp</small><strong className={data.lowStockVariants ? styles.negative : ''}>{number(data.lowStockVariants)} <em>≤ {data.lowStockThreshold} đơn vị</em></strong></span><ChevronRight size={15} /></a>
-          <Link to="/admin/products?isActive=false"><span className={styles.checkIcon}><Layers size={18} /></span><span><small>Tồn kho đang ẩn</small><strong>{number(insight.hiddenStock)} <em>đơn vị</em></strong></span><ChevronRight size={15} /></Link>
-          <Link to="/admin/products?isActive=true" title={`${number(insight.productsMissingImages)} sản phẩm thiếu ảnh; ${number(insight.productsWithoutVariants)} sản phẩm thiếu biến thể đang bán`}><span className={styles.checkIcon}><ImageOff size={18} /></span><span><small>Thiếu ảnh / biến thể</small><strong>{number(insight.productsMissingImages)} / {number(insight.productsWithoutVariants)}</strong></span><ChevronRight size={15} /></Link>
-        </nav>
-
-        <div className={styles.grid}>
-          <section className={styles.panel} aria-labelledby="best-sellers-heading">
-            <div className={styles.panelHeading}><div><h3 id="best-sellers-heading">Sản phẩm bán chạy</h3><p>Theo số lượng đã giao.</p></div><form className={styles.topForm} onSubmit={applyTop} noValidate><label className={styles.topLabel} htmlFor="dashboard-top-limit">Top</label><Input id="dashboard-top-limit" className={styles.topField} type="number" aria-label="Số sản phẩm dẫn đầu" min="1" max="100" step="1" required value={draftTop} onChange={e => { setDraftTop(e.target.value); setTopError(''); }} title="Nhập từ 1 đến 100 sản phẩm" error={topError} /><Button type="submit" size="sm" disabled={loading}>Xem</Button></form></div>
-            {insight.bestSellers.length === 0 ? <div className={styles.salesEmpty}><ShoppingBag size={22} aria-hidden="true" /><div><p>Chưa có sản phẩm giao thành công.</p><small>Thử chọn khoảng thời gian dài hơn.</small></div></div> : <div className={styles.bestSellers}>{insight.bestSellers.map((product, index) => <article key={product.productId} className={styles.bestSeller}><span className={styles.rank}>{String(index + 1).padStart(2, '0')}</span><div className={styles.bestSellerInfo}><Link to={productLink(product.productName)}>{product.productName}</Link><span>Kỳ trước: {number(product.previousUnits)} đơn vị</span><div className={styles.track}><div style={{ width: `${product.units / insight.bestSellers[0].units * 100}%` }} /></div></div><div className={styles.bestSellerValue}><strong>{number(product.units)} <small>đv</small></strong><Trend current={product.units} previous={product.previousUnits} /></div></article>)}</div>}
-            <details className={styles.salesNote}><summary>Cách tính số lượng bán</summary><p>Theo ngày giao thực tế; không tính đơn hủy hoặc đã chuyển sang trạng thái trả hàng. Số lượng chưa trừ trả từng phần.</p></details>
-          </section>
-          <section className={styles.panel} aria-labelledby="priorities-heading">
-            <div className={styles.panelHeading}>
-              <div><h3 id="priorities-heading">Việc cần xử lý</h3><p>Theo trạng thái hiện tại.</p></div>
-            </div>
-            {priorities.length === 0 ? (
-              <div className={styles.allClear} role="status"><CheckCircle2 size={20} aria-hidden="true" /><span>Không có cảnh báo cần xử lý.</span></div>
-            ) : (
-              <ul className={styles.priorities}>
-                {priorities.map(({ id, count, unit, title, description, href, action }) => {
-                  const content = <><span className={styles.priorityName}>{title}</span><span className={styles.priorityCount}>{number(count)} <small>{unit}</small></span><ChevronRight size={16} aria-hidden="true" /></>;
-                  return <li key={id}>{href.startsWith('#') ? <a className={styles.priorityLink} href={href} aria-label={`${action}, ${number(count)} ${unit}`} title={description}>{content}</a> : <Link className={styles.priorityLink} to={href} aria-label={`${action}, ${number(count)} ${unit}`} title={description}>{content}</Link>}</li>;
-                })}
-              </ul>
+      {!loading && !error && overview && (
+        <>
+          <section className={`${styles.cards} ${!isAdmin ? styles.staffCards : ''} ${dashboard ? styles.dashboardCards : ''}`} aria-label="Tổng quan đơn hàng">
+            <article className={`${styles.card} ${styles.featured}`}>
+              <div className={styles.cardLabel}><span>Tổng đơn hàng</span><ShoppingCart size={18} /></div>
+              <strong>{number(overview.totalOrders)}</strong>
+              {dashboard && previousOverview && <MonthComparison current={overview.totalOrders} previous={previousOverview.totalOrders} />}
+              <p>{dashboard ? 'Từ đầu tháng đến hiện tại' : 'Trong khoảng thời gian đang xem'}</p>
+            </article>
+            {isAdmin && revenue && netRevenue && <>
+              <article className={styles.card}>
+                <div className={styles.cardLabel}><span>Tổng giá trị hóa đơn</span><CircleDollarSign size={18} /></div>
+                <strong>{formatCurrencyVND(revenue.totalRevenue)}</strong>
+                {dashboard && previousRevenue && <MonthComparison current={revenue.totalRevenue} previous={previousRevenue.totalRevenue} format={formatCurrencyVND} />}
+                <p>{dashboard ? 'Từ đầu tháng đến hiện tại' : 'Mọi hóa đơn tạo trong kỳ'}</p>
+              </article>
+              <article className={styles.card}>
+                <div className={styles.cardLabel}><span>Doanh thu thực nhận</span><CircleDollarSign size={18} /></div>
+                <strong>{formatCurrencyVND(netRevenue.netRevenue)}</strong>
+                {dashboard && previousNetRevenue && <MonthComparison current={netRevenue.netRevenue} previous={previousNetRevenue.netRevenue} format={formatCurrencyVND} />}
+                <p>Đã trừ các khoản hoàn thành công</p>
+              </article>
+            </>}
+            {dashboard && !isAdmin && <>
+              <article className={`${styles.card} ${styles.staffSuccessCard}`}><div className={styles.cardLabel}><span>Đơn hoàn thành</span><PackageCheck size={18} /></div><strong>{number(overview.completedOrders)}</strong><p>Trạng thái DELIVERED</p></article>
+              <Link
+                to="/admin/orders"
+                className={`${styles.card} ${styles.staffWarningCard} ${styles.cardLink}`}
+                aria-label="Xem các đơn hàng đang xử lý hoặc giao"
+              >
+                <div className={styles.cardLabel}><span>Đang xử lý / giao</span><Clock3 size={18} /></div>
+                <strong>{number(overview.processingOrders)}</strong>
+                <p>PROCESSING và SHIPPING</p>
+              </Link>
+              <article className={`${styles.card} ${styles.staffErrorCard}`}><div className={styles.cardLabel}><span>Đơn đã hủy</span><Ban size={18} /></div><strong>{number(overview.cancelledOrders)}</strong><p>Trạng thái CANCELLED</p></article>
+            </>}
+            {!dashboard && isAdmin && <article className={styles.card}><div className={styles.cardLabel}><span>Giá trị đơn trung bình</span><CircleDollarSign size={18} /></div><strong>{formatCurrencyVND(average?.averageOrderValue ?? 0)}</strong><p>{number(average?.eligibleOrders ?? 0)} đơn đủ điều kiện</p></article>}
+            {dashboard && productStatistics && <article className={styles.card}><div className={styles.cardLabel}><span>Tồn kho hiện tại</span><Package size={18} /></div><strong>{number(productStatistics.totalStock)}</strong><p>Đơn vị ở các biến thể đang bật</p></article>}
+            {dashboard && !isAdmin && returnOverview && (
+              <Link
+                to="/admin/returns"
+                className={`${styles.card} ${styles.staffWarningCard} ${styles.cardLink}`}
+                aria-label="Xem danh sách yêu cầu đổi trả"
+              >
+                <div className={styles.cardLabel}><span>Tổng yêu cầu trả</span><RotateCcw size={18} /></div>
+                <strong>{number(returnOverview.totalReturnRequests)}</strong>
+                <p>Phiếu trả phát sinh trong kỳ</p>
+              </Link>
             )}
           </section>
-        </div>
 
-        <StockAlertsTable threshold={data.lowStockThreshold} />
-        <details className={styles.methodology}><summary>Cách đọc các chỉ số</summary><p>Mũi tên và màu xanh/đỏ chỉ mức tăng/giảm của số sản phẩm tạo mới hoặc số lượng đã giao so với kỳ có cùng độ dài ngay trước đó. Kỳ trước bằng 0 được ghi “Mới phát sinh”, không tính phần trăm tăng trưởng.</p><p>Danh mục, ảnh và tồn kho là ảnh chụp hiện tại, không thay đổi theo kỳ. Không tính sản phẩm đã xóa hoặc biến thể đã tắt trong tồn kho; số lượng đã giao vẫn giữ lịch sử sản phẩm đã xóa. Sản phẩm tạo mới chỉ tính các sản phẩm còn trong danh mục. Biến thể sắp hết chỉ xét sản phẩm đang bật.</p><p>Hai kỳ so sánh có cùng độ dài thực tế: {new Date(insight.previousPeriodStart).toLocaleString('vi-VN')} → {new Date(insight.periodStart).toLocaleString('vi-VN')} → {new Date(insight.periodEnd).toLocaleString('vi-VN')}. Khoảng tự chọn tính cả ngày kết thúc; nếu chọn hôm nay chỉ tính đến lúc cập nhật và kỳ trước có cùng độ dài đã trôi qua. Chưa có lịch sử tồn kho để tính tăng/giảm hoặc dự báo ngày hết hàng.</p></details>
-      </>}
-    </section>
-  </div>;
+          {dashboard && !isAdmin && productStatistics && (
+            <section className={`${productDashboardStyles.panel} ${styles.staffPriorities}`} aria-labelledby="staff-stock-priorities-heading">
+              <div className={productDashboardStyles.panelHeading}>
+                <div><h3 id="staff-stock-priorities-heading" className={productDashboardStyles.priorityHeading}><AlertTriangle size={18} aria-hidden="true" />Việc cần xử lý</h3><p>Theo trạng thái hiện tại.</p></div>
+              </div>
+              {productStatistics.outOfStockProducts === 0 && productStatistics.lowStockVariants === 0 ? (
+                <div className={productDashboardStyles.allClear} role="status"><CheckCircle2 size={20} aria-hidden="true" /><span>Không có cảnh báo cần xử lý.</span></div>
+              ) : (
+                <ul className={productDashboardStyles.priorities}>
+                  {productStatistics.outOfStockProducts > 0 && (
+                    <li>
+                      <Link className={productDashboardStyles.priorityLink} to="/admin/products?isActive=true&inStock=false">
+                        <span className={productDashboardStyles.priorityName}>Hết hàng</span>
+                        <span className={productDashboardStyles.priorityCount}>{number(productStatistics.outOfStockProducts)} <small>sản phẩm</small></span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  )}
+                  {productStatistics.lowStockVariants > 0 && (
+                    <li>
+                      <Link className={productDashboardStyles.priorityLink} to="/admin/statistics/products#stock-alerts">
+                        <span className={productDashboardStyles.priorityName}>Tồn kho thấp</span>
+                        <span className={productDashboardStyles.priorityCount}>{number(productStatistics.lowStockVariants)} <small>biến thể</small></span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {isAdmin && <section className={styles.chartPanel} aria-labelledby="revenue-chart-heading">
+            <div className={styles.panelHeading}>
+              <div><h2 id="revenue-chart-heading">Doanh thu hóa đơn và thực nhận</h2><p>{number(revenue?.totalOrders ?? 0)} hóa đơn · Thực nhận {formatCurrencyVND(netRevenue?.netRevenue ?? 0)}</p></div>
+              <span className={styles.periodLabel}>{dashboard ? 'Theo ngày · tháng hiện tại' : period === 'day' ? 'Ngày' : period === 'month' ? 'Tháng' : 'Năm'}</span>
+            </div>
+            {chart.points.length ? (
+              <div className={styles.chartWrap}>
+                <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-label="Biểu đồ cột tổng giá trị hóa đơn và doanh thu thực nhận theo thời gian">
+                  {chart.axisTicks.map(({ value, y }) => (
+                    <g key={value}>
+                      <line x1={chart.padX} x2={chart.width - chart.padRight} y1={y} y2={y} className={styles.gridLine} />
+                      <text x={chart.padX - 8} y={y + 4} textAnchor="end" className={styles.axisLabel}>
+                        {formatCompactCurrency(value)}
+                      </text>
+                    </g>
+                  ))}
+                  {chart.barGroups.map((group, index) => (
+                    <g key={chart.points[index].label}>
+                      <rect x={group.gross.x} y={group.gross.y} width={chart.barWidth} height={group.gross.height} rx="2" className={styles.grossBar}>
+                        <title>{chart.points[index].label}: Giá trị hóa đơn {formatCurrencyVND(chart.points[index].revenue)} · {chart.points[index].orderCount} đơn</title>
+                      </rect>
+                      <rect x={group.net.x} y={group.net.y} width={chart.barWidth} height={group.net.height} rx="2" className={styles.netBar}>
+                        <title>{chart.points[index].label}: Doanh thu thực nhận {formatCurrencyVND(chart.points[index].netRevenue)}</title>
+                      </rect>
+                      {(chart.points.length <= 12 || index % Math.ceil(chart.points.length / 12) === 0) && <text x={group.center} y={chart.height - 2} textAnchor="middle" className={styles.axisLabel}>{chart.points[index].label}</text>}
+                    </g>
+                  ))}
+                </svg>
+                <div className={styles.chartLegend}><span><i className={styles.grossLegend} />Tổng giá trị hóa đơn</span><span><i className={styles.netLegend} />Doanh thu thực nhận</span></div>
+              </div>
+            ) : <p className={styles.message}>Chưa có dữ liệu doanh thu.</p>}
+          </section>}
+
+          {dashboard && !isAdmin && productStatistics ? (
+            <StockAlertsTable threshold={productStatistics.lowStockThreshold} />
+          ) : (
+            <div className={styles.detailsGrid}>
+              <section className={styles.panel} aria-labelledby="status-heading">
+                <div className={styles.panelHeading}>
+                  <div>
+                    <h2 id="status-heading">Số lượng theo trạng thái</h2>
+                    <p>{number(status?.totalOrders ?? 0)} đơn</p>
+                  </div>
+                </div>
+                <div className={styles.statusList}>
+                  {status && (Object.keys(statusLabels) as Array<keyof typeof statusLabels>).map(key => (
+                    <div className={styles.statusRow} key={key}>
+                      <span>{statusLabels[key]}</span>
+                      <strong>{number(status.counts[key] ?? 0)}</strong>
+                      <div className={styles.track}><div style={{ width: `${status.totalOrders ? ((status.counts[key] ?? 0) / status.totalOrders) * 100 : 0}%` }} /></div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className={styles.panel} aria-labelledby="payment-heading">
+                <div className={styles.panelHeading}>
+                  <div>
+                    <h2 id="payment-heading">Thanh toán và phương thức</h2>
+                    <p>{number(payment?.totalOrders ?? 0)} đơn</p>
+                  </div>
+                </div>
+                <div className={styles.paymentColumns}>
+                  <div>
+                    <h3>Trạng thái thanh toán</h3>
+                    {payment && ([
+                      ['PENDING', 'Chờ thanh toán'], ['PENDING_COD', 'Chờ thanh toán COD'], ['PAID', 'Đã thanh toán'], ['FAILED', 'Thất bại'], ['REFUNDED', 'Hoàn tiền'],
+                    ] as const).map(([key, label]) => <div className={styles.metricRow} key={key}>
+                      <span>{label}</span>
+                      <strong>{number(payment.paymentStatuses[key] ?? 0)}</strong>
+                    </div>)}
+                  </div>
+                  <div>
+                    <h3>Phương thức</h3>
+                    {payment && paymentMethodKeys.map(key => <div className={styles.metricRow} key={key}>
+                      <span>{key === 'cod' ? 'COD' : key === 'vnPay' ? 'VNPay' : key}</span>
+                      <strong>{number(payment.paymentMethods[key] ?? 0)}</strong>
+                    </div>)}
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
