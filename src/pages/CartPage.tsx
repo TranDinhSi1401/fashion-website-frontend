@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ShoppingBag,
   Trash2,
@@ -50,11 +50,14 @@ function CartImage({ url, name }: { url?: string | null; name: string }) {
 
 export default function CartPage() {
   const { cart, loading, busy, error, refresh, updateItem, removeItem, clear } = useCart();
+  const location = useLocation();
   const navigate = useNavigate();
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<{ id: number; name: string } | null>(null);
+  const isPaymentFailedModalOpen =
+    (location.state as { paymentResult?: string } | null)?.paymentResult === 'failed';
 
   // Danh sách ưu đãi khuyến mãi có sẵn
   const [availableOffers, setAvailableOffers] = useState<SpecialOfferResponse[]>([]);
@@ -536,6 +539,41 @@ export default function CartPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        isOpen={isPaymentFailedModalOpen}
+        onClose={() =>
+          navigate(`${location.pathname}${location.search}`, {
+            replace: true,
+            state: null,
+          })
+        }
+        title="Thanh toán thất bại"
+        maxWidth="480px"
+        className={styles.squareModal}
+      >
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="grid h-16 w-16 place-items-center rounded-full bg-red-100">
+            <AlertCircle size={40} className="text-red-600" strokeWidth={2.5} />
+          </div>
+          <p className="text-base font-medium text-content-primary">
+            Thanh toán thất bại. Nếu bạn đã bị trừ tiền, vui lòng liên hệ bộ phận hỗ trợ để được hoàn tiền.
+          </p>
+          <Button
+            type="button"
+            variant="primary"
+            className="mt-2"
+            onClick={() =>
+              navigate(`${location.pathname}${location.search}`, {
+                replace: true,
+                state: null,
+              })
+            }
+          >
+            Đóng
+          </Button>
+        </div>
+      </Modal>
 
       {/* 8. Modal Xác Nhận Xóa Từng Sản Phẩm */}
       <Modal

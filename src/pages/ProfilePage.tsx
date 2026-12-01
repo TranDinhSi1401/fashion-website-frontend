@@ -55,6 +55,16 @@ export default function ProfilePage() {
         : location.pathname.includes("/returns")
           ? "returns"
           : "profile";
+  const routeState = location.state as {
+    orderPlacedSuccessfully?: boolean;
+    paymentResult?: "success" | "pending" | "failed";
+  } | null;
+  const paymentResult =
+    routeState?.paymentResult === "success" || routeState?.paymentResult === "pending"
+      ? routeState.paymentResult
+      : null;
+  const isOrderSuccessModalOpen =
+    paymentResult !== null || Boolean(routeState?.orderPlacedSuccessfully);
 
   const [profileForm, setProfileForm] = useState({
     fullname: "",
@@ -94,7 +104,6 @@ export default function ProfilePage() {
   const [confirmDeleteAccount, setConfirmDeleteAccount] =
     useState<boolean>(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState<boolean>(false);
-  const [isOrderSuccessModalOpen, setIsOrderSuccessModalOpen] = useState<boolean>(false);
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [avatarUploading, setAvatarUploading] = useState<boolean>(false);
@@ -145,14 +154,24 @@ export default function ProfilePage() {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (
-      activeTab === 'orders' &&
-      (location.state as { orderPlacedSuccessfully?: boolean } | null)?.orderPlacedSuccessfully
-    ) {
-      setIsOrderSuccessModalOpen(true);
-      navigate(location.pathname, { replace: true, state: null });
+    if (activeTab !== "orders") return;
+
+    const status = new URLSearchParams(location.search).get("status");
+    if (status === "failed") {
+      navigate("/cart", {
+        replace: true,
+        state: { paymentResult: "failed" },
+      });
+      return;
     }
-  }, [activeTab, location.pathname, location.state, navigate]);
+
+    if (status === "success" || status === "pending") {
+      navigate(location.pathname, {
+        replace: true,
+        state: { paymentResult: status },
+      });
+    }
+  }, [activeTab, location.pathname, location.search, location.state, navigate]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1380,22 +1399,38 @@ export default function ProfilePage() {
 
       <Modal
         isOpen={isOrderSuccessModalOpen}
-        onClose={() => setIsOrderSuccessModalOpen(false)}
-        title="Đặt hàng thành công"
+        onClose={() => navigate(location.pathname, { replace: true, state: null })}
+        title={
+          paymentResult === "pending"
+            ? "Thanh toán đang được xử lý"
+            : paymentResult === "success"
+              ? "Thanh toán thành công"
+              : "Đặt hàng thành công"
+        }
         maxWidth="480px"
       >
         <div className="flex flex-col items-center gap-4 text-center">
-          <div className="grid h-16 w-16 place-items-center rounded-full bg-emerald-100">
-            <CheckCircle2 size={40} className="text-emerald-600" strokeWidth={2.5} />
-          </div>
+          {paymentResult === "pending" ? (
+            <div className="grid h-16 w-16 place-items-center rounded-full bg-amber-100">
+              <AlertCircle size={40} className="text-amber-600" strokeWidth={2.5} />
+            </div>
+          ) : (
+            <div className="grid h-16 w-16 place-items-center rounded-full bg-emerald-100">
+              <CheckCircle2 size={40} className="text-emerald-600" strokeWidth={2.5} />
+            </div>
+          )}
           <p className="text-base font-medium text-content-primary">
-            Đơn hàng của bạn đã được đặt thành công
+            {paymentResult === "pending"
+              ? "Giao dịch chưa có kết quả cuối cùng. Vui lòng kiểm tra lại trạng thái đơn hàng sau."
+              : paymentResult === "success"
+                ? "Thanh toán thành công. Đơn hàng của bạn đã được ghi nhận."
+                : "Đơn hàng của bạn đã được đặt thành công"}
           </p>
           <Button
             type="button"
             variant="primary"
             className="mt-2"
-            onClick={() => setIsOrderSuccessModalOpen(false)}
+            onClick={() => navigate(location.pathname, { replace: true, state: null })}
           >
             Đóng
           </Button>
