@@ -19,7 +19,7 @@ import ProfilePage from './pages/ProfilePage';
 import ReturnCreatePage from './pages/ReturnCreatePage';
 import ReturnDetailPage from './pages/ReturnDetailPage';
 import AdminLayout from './components/admin/AdminLayout';
-import AdminDashboardPage from './pages/AdminDashboardPage';
+import AdminProductStatisticsPage from './pages/AdminProductStatisticsPage';
 import AdminProductsPage from './pages/AdminProductsPage';
 import AdminOrdersPage from './pages/AdminOrdersPage';
 import AdminPromotionsPage from './pages/AdminPromotionsPage';
@@ -29,7 +29,7 @@ import AdminReturnsPage from './pages/AdminReturnsPage';
 import AdminReturnDetailPage from './pages/AdminReturnDetailPage';
 import AdminDormantReviewsPage from './pages/AdminDormantReviewsPage';
 import AdminReturnHolidaysPage from './pages/AdminReturnHolidaysPage';
-import AdminOrderStatisticsPage from './pages/AdminOrderStatisticsPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminReturnStatisticsPage from './pages/AdminReturnStatisticsPage';
 import AdminReviewStatisticsPage from './pages/AdminReviewStatisticsPage';
 import AboutUsPage from './pages/AboutUsPage';
@@ -144,7 +144,7 @@ export default function App() {
             path="/admin/dashboard"
             element={
               <ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}>
-                <AdminOrderStatisticsPage dashboard />
+                <AdminDashboardPage key="admin-dashboard" dashboard />
               </ProtectedRoute>
             }
           />
@@ -168,7 +168,7 @@ export default function App() {
                 path="/admin/statistics/orders"
                 element={
                     <ProtectedRoute requiredRoles={['ADMIN']}>
-                    <AdminOrderStatisticsPage />
+                    <AdminDashboardPage key="order-statistics" />
                 </ProtectedRoute>
                 }
             />
@@ -176,7 +176,7 @@ export default function App() {
                 path="/admin/statistics/products"
                 element={
                 <ProtectedRoute requiredRoles={['ADMIN', 'STAFF']}>
-                    <AdminDashboardPage />
+                    <AdminProductStatisticsPage />
                 </ProtectedRoute>
                 }
             />
