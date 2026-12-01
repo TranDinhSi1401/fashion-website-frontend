@@ -15,7 +15,6 @@ export type OrderStatus =
   | 'SHIPPING'
   | 'DELIVERED'
   | 'CANCELLED'
-  | 'SYSTEM_CANCELED'
   | 'RETURNED';
 
 export type PaymentStatus =
@@ -23,8 +22,6 @@ export type PaymentStatus =
   | 'PENDING_COD'
   | 'PAID'
   | 'FAILED'
-  | 'EXPIRED'
-  | 'PARTIALLY_PAID'
   | 'REFUNDED';
 
 export interface OrderResponse {

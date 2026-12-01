@@ -14,7 +14,6 @@ export type OrderStatus =
   | 'SHIPPING'
   | 'DELIVERED'
   | 'CANCELLED'
-  | 'SYSTEM_CANCELED'
   | 'RETURNED'
   | 'COMPLETED';
 
