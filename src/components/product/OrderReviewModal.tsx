@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   ImagePlus,
   Package,
-  RotateCcw,
   Star,
   Trash2,
   X,
@@ -169,18 +168,9 @@ function OrderReviewForm({ item, onBusyChange, onClose, onSuccess }: OrderReview
     }
   };
 
-  const handleToggleRemoveExisting = (imageId: number) => {
+  const handleRemoveExisting = (imageId: number) => {
     setImageError('');
-    setRemovedImageIds((prev) => {
-      if (prev.includes(imageId)) {
-        if (totalSelectedImages >= MAX_IMAGES) {
-          setImageError(`Đã đủ tối đa ${MAX_IMAGES} ảnh, hãy bỏ bớt ảnh mới trước khi khôi phục.`);
-          return prev;
-        }
-        return prev.filter((id) => id !== imageId);
-      }
-      return [...prev, imageId];
-    });
+    setRemovedImageIds((prev) => (prev.includes(imageId) ? prev : [...prev, imageId]));
   };
 
   const handleRemovePending = (id: string) => {
@@ -454,33 +444,27 @@ function OrderReviewForm({ item, onBusyChange, onClose, onSuccess }: OrderReview
         />
 
         <div className="flex flex-wrap items-center gap-3">
-          {existingImages.map((img) => {
-            const markedRemoved = removedImageIds.includes(img.id);
-            return (
-              <div
-                key={img.id}
-                className={cn(
-                  'relative aspect-[3/4] w-20 overflow-hidden border border-line-light bg-surface',
-                  markedRemoved && 'opacity-40'
-                )}
+          {keptExistingImages.map((img) => (
+            <div
+              key={img.id}
+              className="relative aspect-[3/4] w-20 overflow-hidden border border-line-light bg-surface"
+            >
+              <img
+                src={img.imageUrl}
+                alt="Ảnh đánh giá đã tải lên"
+                className="h-full w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => handleRemoveExisting(img.id)}
+                aria-label="Xóa ảnh này"
+                title="Xóa ảnh này"
+                className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white shadow-sm transition-colors hover:bg-black"
               >
-                <img
-                  src={img.imageUrl}
-                  alt="Ảnh đánh giá đã tải lên"
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleToggleRemoveExisting(img.id)}
-                  aria-label={markedRemoved ? 'Khôi phục ảnh' : 'Gỡ ảnh này'}
-                  title={markedRemoved ? 'Khôi phục ảnh' : 'Gỡ ảnh này'}
-                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-dark/80 text-content-inverse hover:bg-dark"
-                >
-                  {markedRemoved ? <RotateCcw size={12} /> : <X size={13} />}
-                </button>
-              </div>
-            );
-          })}
+                <X size={13} />
+              </button>
+            </div>
+          ))}
 
           {pendingFiles.map((pf) => (
             <div
@@ -495,8 +479,9 @@ function OrderReviewForm({ item, onBusyChange, onClose, onSuccess }: OrderReview
               <button
                 type="button"
                 onClick={() => handleRemovePending(pf.id)}
-                aria-label={`Bỏ ảnh ${pf.file.name}`}
-                className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-dark/80 text-content-inverse hover:bg-dark"
+                aria-label={`Xóa ảnh ${pf.file.name}`}
+                title="Xóa ảnh này"
+                className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white shadow-sm transition-colors hover:bg-black"
               >
                 <X size={13} />
               </button>
