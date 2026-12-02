@@ -1,6 +1,6 @@
 export type ReviewReportReason = 'SPAM' | 'OFFENSIVE' | 'IRRELEVANT' | 'FALSE_INFO' | 'OTHER';
 
-export type ReviewHandleAction = 'DELETE' | 'HIDE' | 'DISMISS';
+export type ReviewHandleAction = 'DELETE' | 'HIDE' | 'UNHIDE' | 'DISMISS';
 
 export interface ReportReviewPayload {
   reason: ReviewReportReason;
@@ -42,6 +42,7 @@ export interface ProductReviewResponse {
   reportedAt?: string | null;
   hidden?: boolean | null;
   handledBy?: number | null;
+  handledByName?: string | null;
   handleNote?: string | null;
   createdAt?: string;
   updatedAt?: string;

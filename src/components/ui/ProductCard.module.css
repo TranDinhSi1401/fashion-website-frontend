@@ -51,6 +51,14 @@
   background-color: var(--color-primary);
 }
 
+@media (hover: none) {
+  .quickBuy {
+    transform: translateY(0);
+    min-height: 44px;
+    background-color: rgba(17, 17, 17, 0.78);
+  }
+}
+
 .newBadge {
   position: relative;
   display: grid;
