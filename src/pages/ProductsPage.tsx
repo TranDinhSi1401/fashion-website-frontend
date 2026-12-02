@@ -184,7 +184,7 @@ export default function ProductsPage() {
     const timer = window.setInterval(() => setOfferTime(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const [filtersExpanded, setFiltersExpanded] = useState(true);
   const priceForm = useRef<HTMLFormElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
 
@@ -306,7 +306,7 @@ export default function ProductsPage() {
       minPrice,
       maxPrice,
       sort,
-      newWithinDays: params.get('tag') === 'new' ? 30 : undefined,
+      newWithinDays: params.get('tag') === 'new' ? 60 : undefined,
       saleOnly: params.get('tag') === 'sale',
     };
     const missingCategory = Boolean(
@@ -365,23 +365,12 @@ export default function ProductsPage() {
     searchParams.get('tag') === 'sale'
       ? `Ưu đãi sản phẩm${categoryName ? ` · ${categoryName}` : ''}`
       : searchParams.get('tag') === 'new'
-      ? `Hàng mới về trong 30 ngày${categoryName ? ` · ${categoryName}` : ''}`
+      ? `Hàng mới về${categoryName ? ` · ${categoryName}` : ''}`
       : categoryName || 'Danh mục sản phẩm';
   const bannerMeta = resolveCatalogBanner(selection.group, searchParams.get('tag'), categoryName);
   const shownError = metadataError || selection.validation;
-  const categoryTag = searchParams.get('tag') === 'new' ? 'new' : '';
 
   const activeFilters: { label: string; changes: Record<string, string> }[] = [];
-  if (isCatalogGroup(selection.group)) activeFilters.push({ label: `Nhóm: ${GROUP_LABELS[selection.group]}`, changes: { group: '' } });
-  if (selection.ids.length && !selection.hasFacets && !selection.group) {
-    activeFilters.push({
-      label: `Danh mục: ${categories
-        .filter((category) => selection.ids.includes(category.id))
-        .map((category) => category.name)
-        .join(', ')}`,
-      changes: { category: '', categoryId: '' },
-    });
-  }
   for (const [key, values, prefix] of [
     ['audience', selection.audiences, 'Đối tượng'],
     ['type', selection.types, 'Loại'],
@@ -406,10 +395,6 @@ export default function ProductsPage() {
       label: `Giá: ${formatMoneyInput(searchParams.get('minPrice') || '0')} – ${searchParams.has('maxPrice') ? formatMoneyInput(searchParams.get('maxPrice') || '0') : 'không giới hạn'} đ`,
       changes: { minPrice: '', maxPrice: '' },
     });
-  }
-  if (searchParams.get('tag') === 'sale') activeFilters.push({ label: 'Đang có ưu đãi', changes: { tag: '' } });
-  if (categoryTag) {
-    activeFilters.push({ label: 'Mới trong 30 ngày', changes: { tag: '' } });
   }
 
   const filterChoices = [
@@ -449,7 +434,7 @@ export default function ProductsPage() {
             onChange={event => updateFilters({ tag: event.target.checked ? 'sale' : '' })}
           />
           <Checkbox
-            label="Mới về trong 30 ngày"
+            label="Hàng mới về"
             checked={searchParams.get('tag') === 'new'}
             onChange={event => updateFilters({ tag: event.target.checked ? 'new' : '' })}
           />
@@ -568,22 +553,26 @@ export default function ProductsPage() {
                     {filter.label} ×
                   </button>
                 ))}
-                <Button variant="ghost" onClick={() => setSearchParams({}, { state: { keepScroll: true } })}>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    updateFilters({
+                      audience: '',
+                      type: '',
+                      size: '',
+                      color: '',
+                      search: '',
+                      minPrice: '',
+                      maxPrice: '',
+                    })
+                  }
+                >
                   Xóa tất cả
                 </Button>
               </div>
             )}
 
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line-light pb-4 text-sm">
-              <p role="status" className="text-content-secondary">
-                {isLoading
-                  ? 'Đang tải sản phẩm…'
-                  : shownError
-                    ? 'Chưa tải được kết quả'
-                    : products.length
-                      ? `Hiển thị ${pagination.from}–${pagination.to} / ${products.length} sản phẩm`
-                      : '0 sản phẩm'}
-              </p>
+            <div className="mb-6 flex justify-end border-b border-line-light pb-4 text-sm">
               <div className="flex items-center gap-2.5">
                 <label htmlFor="catalog-sort" className="text-sm text-content-secondary">Sắp xếp</label>
                 <Select
