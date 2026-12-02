@@ -82,6 +82,8 @@ export interface OrderCreationRequest {
   specialOfferId: number | null;
   voucherCode?: string;
   notes?: string;
+  /** Id các dòng giỏ hàng được chọn để mua. */
+  cartItemIds?: number[];
 }
 
 export interface OrderOverviewStatistics {

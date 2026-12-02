@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   CreditCard,
@@ -85,7 +85,8 @@ function getPaymentRedirectUrl(paymentUrl: string | null | undefined) {
 
 export default function CheckoutPage() {
   const { user, isLoading: authLoading } = useAuth();
-  const { cart, loading, busy, error, refresh, updateItem } = useCart();
+  const { cart: fullCart, selectedCart: cart, loading, busy, error, refresh, updateItem } = useCart();
+  const selectedCartItemIds = useMemo(() => (cart ? cart.items.map((item) => item.id) : []), [cart]);
   const [isPhoneSetupModalOpen, setIsPhoneSetupModalOpen] = useState(false);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodResponse[]>([]);
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<number | ''>('');
@@ -313,6 +314,7 @@ export default function CheckoutPage() {
           {
             userAddressId: selectedAddressId,
             paymentMethodId: shippingPaymentMethodId,
+            cartItemIds: selectedCartItemIds,
           },
           controller.signal
         )
@@ -624,6 +626,7 @@ export default function CheckoutPage() {
         voucherCode:
           activeDiscountType === 'VOUCHER' && appliedVoucher ? appliedVoucher.code : undefined,
         notes: checkoutNotes.trim() || undefined,
+        cartItemIds: selectedCartItemIds,
       });
       await refresh();
       if (isVnPay) {
@@ -694,10 +697,21 @@ export default function CheckoutPage() {
       )}
       {!loading && !error && cart && cart.items.length === 0 && (
         <div className="mx-auto mb-6 max-w-[1060px] bg-surface p-6 text-center">
-          <p className="mb-4 text-base text-content-secondary">Giỏ hàng đang trống.</p>
-          <Link to="/products">
-            <Button variant="primary">Khám phá sản phẩm</Button>
-          </Link>
+          {fullCart && fullCart.items.length > 0 ? (
+            <>
+              <p className="mb-4 text-base text-content-secondary">Bạn chưa chọn sản phẩm nào để thanh toán.</p>
+              <Link to="/cart">
+                <Button variant="primary">Quay lại giỏ hàng để chọn sản phẩm</Button>
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="mb-4 text-base text-content-secondary">Giỏ hàng đang trống.</p>
+              <Link to="/products">
+                <Button variant="primary">Khám phá sản phẩm</Button>
+              </Link>
+            </>
+          )}
         </div>
       )}
 
