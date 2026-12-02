@@ -34,7 +34,21 @@ export type ReturnReason =
 // ============================================================================
 
 /**
- * Cấu trúc phân trang chuẩn của Spring Data trả về từ Backend (0-indexed).
+ * Thông tin siêu dữ liệu phân trang lồng trong object `page` khi Spring Data bật mode VIA_DTO.
+ */
+export interface SpringPageMetadata {
+  /** Số bản ghi trên mỗi trang */
+  size: number;
+  /** Số thứ tự trang hiện tại (0-indexed: trang đầu tiên là 0) */
+  number: number;
+  /** Tổng số bản ghi thỏa điều kiện trên toàn bộ hệ thống */
+  totalElements: number;
+  /** Tổng số trang tương ứng */
+  totalPages: number;
+}
+
+/**
+ * Cấu trúc phân trang chuẩn đã được chuẩn hóa cho Frontend sử dụng (0-indexed).
  */
 export interface SpringPage<T> {
   /** Danh sách dữ liệu của trang hiện tại */
@@ -51,6 +65,30 @@ export interface SpringPage<T> {
   first: boolean;
   /** Cờ đánh dấu đây có phải là trang cuối cùng hay không */
   last: boolean;
+  /** Siêu dữ liệu phân trang gốc nếu Backend dùng Spring Data VIA_DTO */
+  page?: SpringPageMetadata;
+}
+
+/**
+ * Kiểu dữ liệu thô nhận trực tiếp từ API Spring Data (hỗ trợ cả dạng phẳng cũ lẫn dạng VIA_DTO có object `page`).
+ */
+export interface RawSpringPage<T> {
+  /** Danh sách phần tử trang hiện tại */
+  content?: T[];
+  /** Số thứ tự trang hiện tại (dạng phẳng) */
+  number?: number;
+  /** Số bản ghi mỗi trang (dạng phẳng) */
+  size?: number;
+  /** Tổng số bản ghi (dạng phẳng) */
+  totalElements?: number;
+  /** Tổng số trang (dạng phẳng) */
+  totalPages?: number;
+  /** Cờ trang đầu (dạng phẳng) */
+  first?: boolean;
+  /** Cờ trang cuối (dạng phẳng) */
+  last?: boolean;
+  /** Siêu dữ liệu phân trang lồng trong object `page` (Spring Data VIA_DTO) */
+  page?: Partial<SpringPageMetadata>;
 }
 
 // ============================================================================

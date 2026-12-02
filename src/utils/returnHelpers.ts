@@ -15,6 +15,8 @@ import type {
   ReturnRequestConfirmPlanRequest,
   ReturnRequestStatus,
   ReturnRequestItemRequest,
+  SpringPage,
+  RawSpringPage,
 } from '../types/return.ts';
 import type {
   OrderResponse,
@@ -1206,6 +1208,69 @@ export function pageToSpring(page1Based: number): number {
  */
 export function pageFromSpring(page0Based: number): number {
   return page0Based + 1;
+}
+
+/**
+ * Chức năng: Chuẩn hóa dữ liệu phân trang từ Spring Data API về cấu trúc thống nhất `SpringPage<T>`.
+ * Hỗ trợ cả định dạng phẳng truyền thống lẫn định dạng `VIA_DTO` (lồng trong object `page`),
+ * đảm bảo `totalElements`, `totalPages`, `number`, `size`, `first`, `last` luôn sẵn sàng ở cả hai tầng.
+ *
+ * @param raw          Đầu vào: Dữ liệu phân trang thô nhận từ Backend API.
+ * @param fallbackSize Đầu vào: Kích thước trang dự phòng nếu API không trả về (mặc định 10).
+ * @returns Đầu ra: Đối tượng `SpringPage<T>` đã được chuẩn hóa đầy đủ trường phẳng và `page`.
+ */
+export function normalizeSpringPage<T>(
+  raw?: RawSpringPage<T> | null,
+  fallbackSize: number = 10
+): SpringPage<T> {
+  const content = Array.isArray(raw?.content) ? raw.content : [];
+  const number =
+    typeof raw?.number === 'number'
+      ? raw.number
+      : typeof raw?.page?.number === 'number'
+        ? raw.page.number
+        : 0;
+  const size =
+    typeof raw?.size === 'number'
+      ? raw.size
+      : typeof raw?.page?.size === 'number'
+        ? raw.page.size
+        : fallbackSize;
+  const totalElements =
+    typeof raw?.totalElements === 'number'
+      ? raw.totalElements
+      : typeof raw?.page?.totalElements === 'number'
+        ? raw.page.totalElements
+        : content.length;
+  const totalPages =
+    typeof raw?.totalPages === 'number'
+      ? raw.totalPages
+      : typeof raw?.page?.totalPages === 'number'
+        ? raw.page.totalPages
+        : size > 0
+          ? Math.ceil(totalElements / size)
+          : 0;
+  const first = typeof raw?.first === 'boolean' ? raw.first : number <= 0;
+  const last =
+    typeof raw?.last === 'boolean'
+      ? raw.last
+      : totalPages <= 0 || number >= totalPages - 1;
+
+  return {
+    content,
+    number,
+    size,
+    totalElements,
+    totalPages,
+    first,
+    last,
+    page: {
+      number,
+      size,
+      totalElements,
+      totalPages,
+    },
+  };
 }
 
 // ============================================================================
