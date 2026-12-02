@@ -44,7 +44,7 @@ const SIZE_GUIDE_ROWS = [
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user, isAuthenticated, isCustomer, isLoading: authLoading } = useAuth();
-  const { addItem, busy, cart } = useCart();
+  const { addItem, busy, cart, selectOnly } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
   const [product, setProduct] = useState<ProductResponse | null>(null);
@@ -305,7 +305,10 @@ export default function ProductDetailPage() {
     setNotice('');
     setBuyingNow(true);
     try {
-      await addItem(selectedVariant.id, chosenQuantity);
+      const updatedCart = await addItem(selectedVariant.id, chosenQuantity);
+      // Mua ngay chỉ thanh toán món vừa chọn, không kéo theo các món khác trong giỏ
+      const boughtItem = updatedCart.items.find((item) => item.variantId === selectedVariant.id);
+      if (boughtItem) selectOnly([boughtItem.id], updatedCart.items);
       navigate('/checkout');
     } catch (failure) {
       setActionError(
