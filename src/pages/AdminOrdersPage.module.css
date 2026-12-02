@@ -36,12 +36,12 @@
 .table tbody tr:hover { background: var(--bg-surface); }
 .orderCode { color: var(--text-primary); }
 .dateCell { color: var(--text-secondary); white-space: nowrap; }
-.status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 500; padding: 5px 8px; border-radius: var(--radius-sm); white-space: nowrap; background: var(--bg-surface); }
-.status > span { width: 5px; height: 5px; border-radius: var(--radius-full); background: currentColor; }
+.status { display: inline-flex; align-items: center; min-height: 22px; font-size: 11px; font-weight: var(--fw-bold); padding: 0 8px; border-radius: var(--radius-sm); white-space: nowrap; background: var(--bg-surface); text-transform: uppercase; letter-spacing: var(--tracking-wide); }
+.status > span { display: none; }
 .statusDefault { color: var(--text-secondary); }
-.statusSuccess { color: var(--status-success); }
-.statusError { color: var(--status-error); }
-.statusWarning { color: var(--status-warning); }
+.statusSuccess { color: var(--status-success); background: rgba(31, 139, 76, 0.1); }
+.statusError { color: var(--status-error); background: rgba(208, 2, 27, 0.1); }
+.statusWarning { color: var(--status-warning); background: rgba(230, 126, 34, 0.12); }
 .price { min-width: 120px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
 .rowActions { display: flex; min-width: 0; justify-content: flex-end; gap: 4px; align-items: center; }
 .rowActions button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-btn); background: var(--bg-body); color: var(--text-muted); }

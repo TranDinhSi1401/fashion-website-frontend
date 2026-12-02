@@ -1,67 +1,7 @@
-import type { ProductSizeRange } from '../types/product';
-import { normalizeSize } from './catalog.ts';
-
-// ============================================================================
-// 1. BẢNG SIZE RIÊNG THEO TỪNG SẢN PHẨM (TỪ BACKEND / ADMIN)
-// ============================================================================
-
-export const emptySizeProfile = { height: '', weight: '' };
-export type SizeProfile = typeof emptySizeProfile;
-
-export function positiveNumber(value: string) {
-  const number = Number(value.trim().replace(',', '.'));
-  return Number.isFinite(number) && number > 0 ? number : undefined;
-}
-
-export function matchingSizes(guide: ProductSizeRange[] | null | undefined, profile: SizeProfile): string[] {
-  const height = positiveNumber(profile.height);
-  const weight = positiveNumber(profile.weight);
-  if ((!height && !weight) || (profile.height && !height) || (profile.weight && !weight)) return [];
-
-  return [...new Set((guide || []).filter(row => (
-    (!height || (row.minHeightCm != null && row.maxHeightCm != null && height >= row.minHeightCm && height <= row.maxHeightCm))
-    && (!weight || (row.minWeightKg != null && row.maxWeightKg != null && weight >= row.minWeightKg && weight <= row.maxWeightKg))
-  )).map(row => normalizeSize(row.size)))];
-}
-
-export function formatSizeGuide(guide: ProductSizeRange[] = []) {
-  return guide.map(row => [
-    row.size,
-    row.minHeightCm == null ? '' : `${row.minHeightCm}-${row.maxHeightCm}`,
-    row.minWeightKg == null ? '' : `${row.minWeightKg}-${row.maxWeightKg}`,
-  ].join(' | ')).join('\n');
-}
-
-export function parseSizeGuide(text: string, sizes: string[]): ProductSizeRange[] {
-  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  if (lines.length > 30) throw new Error('Bảng size có tối đa 30 dòng.');
-  const usedSizes = new Set<string>();
-  const variantSizes = new Set(sizes.map(normalizeSize));
-  return lines.map((line, index) => {
-    const [rawSize, height, weight, ...extra] = line.split('|').map(field => field.trim());
-    const size = normalizeSize(rawSize);
-    const badLine = () => new Error(`Bảng size, dòng ${index + 1}. Dùng định dạng M | 168-174 | 62-68.`);
-    if (height === undefined || weight === undefined || extra.length || (!height && !weight)) throw badLine();
-    if (!variantSizes.has(size)) throw new Error(`Size ${size || '(trống)'} ở dòng ${index + 1} cần có trong danh sách biến thể.`);
-    if (usedSizes.has(size)) throw new Error(`Size ${size} xuất hiện nhiều lần trong bảng size.`);
-    usedSizes.add(size);
-
-    const parseRange = (field: string) => {
-      if (!field) return [undefined, undefined];
-      const parts = field.split(/\s*[-–]\s*/);
-      const [min, max] = parts.map(positiveNumber);
-      if (parts.length !== 2 || min === undefined || max === undefined || min > max) throw badLine();
-      return [min, max];
-    };
-    const [minHeightCm, maxHeightCm] = parseRange(height);
-    const [minWeightKg, maxWeightKg] = parseRange(weight);
-    return { size, minHeightCm, maxHeightCm, minWeightKg, maxWeightKg };
-  });
-}
-
-// ============================================================================
-// 2. SẮP XẾP KÍCH CỠ & BẢNG QUY ĐỔI THAM KHẢO ĐỒNG BỘ THEO BIẾN THỂ
-// ============================================================================
+/**
+ * Module chuẩn hóa thứ tự hiển thị kích cỡ và dựng bảng quy đổi kích cỡ đồng bộ với biến thể sản phẩm.
+ * Hỗ trợ đầy đủ size chữ (XXS – 5XL, Freesize) cho áo/đồ mặc trên và size số/chữ cho quần.
+ */
 
 export type SizeGuideCategory = 'top' | 'bottom' | 'freesize';
 
@@ -229,8 +169,8 @@ const BOTTOM_MEASUREMENTS: Record<string, Omit<SizeGuideRow, 'size'>> = {
 const BOTTOM_NAME_REGEX = /\b(quan|jean|jeans|kaki|khaki|short|shorts|jogger|chino|trousers|pants)\b/;
 
 /**
- * Tạo dữ liệu Bảng quy đổi kích cỡ tham khảo đồng bộ hoàn toàn với các size sản phẩm đang bán
- * (dùng khi sản phẩm chưa có bảng size riêng từ Backend).
+ * Tạo dữ liệu Bảng quy đổi kích cỡ đồng bộ hoàn toàn với các size sản phẩm đang bán.
+ * Tự động phân biệt bảng size Áo (chữ), bảng size Quần (số 26–38 hoặc quần size chữ) và Freesize.
  */
 export function buildProductSizeGuide(
   productSizes: string[],
@@ -261,7 +201,7 @@ export function buildProductSizeGuide(
   if (isBottomProduct) {
     return {
       category: 'bottom',
-      subtitle: 'Bảng thông số tham khảo cho Quần (đồng bộ theo các size hiện có của sản phẩm)',
+      subtitle: 'Bảng thông số cho Quần (đồng bộ theo các size hiện có của sản phẩm)',
       hint: 'Gợi ý: Nếu thích mặc ôm gọn ở phần hông và đùi, hãy chọn đúng theo vòng eo; nếu thích thoải mái hoặc bụng dưới tròn, hãy tăng 1 size.',
       columns: BOTTOM_COLUMNS,
       rows: uniqueOrdered.map((size) => {
@@ -276,7 +216,7 @@ export function buildProductSizeGuide(
 
   return {
     category: 'top',
-    subtitle: 'Bảng thông số tham khảo cho Áo (đồng bộ theo các size hiện có của sản phẩm)',
+    subtitle: 'Bảng thông số cho Áo (đồng bộ theo các size hiện có của sản phẩm)',
     hint: 'Gợi ý: Nếu bạn thích mặc ôm vừa vặn, hãy chọn đúng theo cân nặng và vòng ngực; nếu thích thoải mái, hãy tăng 1 size.',
     columns: TOP_COLUMNS,
     rows: uniqueOrdered.map((size) => {

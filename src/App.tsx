@@ -168,7 +168,7 @@ export default function App() {
                 path="/admin/statistics/orders"
                 element={
                     <ProtectedRoute requiredRoles={['ADMIN']}>
-                    <AdminDashboardPage key="order-statistics" />
+                    <Navigate to="/admin/dashboard" replace />
                 </ProtectedRoute>
                 }
             />

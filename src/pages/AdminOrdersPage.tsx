@@ -4,8 +4,6 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Package,
   RefreshCw,
@@ -19,7 +17,7 @@ import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
-import Pagination from '../components/ui/Pagination';
+import ManagementPagination from '../components/admin/ManagementPagination';
 import Select from '../components/ui/Select';
 import { orderService } from '../services/orderService';
 import type {
@@ -88,6 +86,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(0);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -184,6 +183,7 @@ export default function AdminOrdersPage() {
         const response = await orderService.searchOrders({
           ...filters,
           page: currentPage,
+          size: pageSize,
         });
 
         if (active) {
@@ -208,7 +208,7 @@ export default function AdminOrdersPage() {
     return () => {
       active = false;
     };
-  }, [currentPage, filters, refreshVersion]);
+  }, [currentPage, pageSize, filters, refreshVersion]);
 
   useRealtimeRefresh(
     '/topic/admin/orders',
@@ -492,22 +492,7 @@ export default function AdminOrdersPage() {
         </table>
       </div>
 
-      {!isLoading && totalPages > 0 && (
-        <div className={ui.pagination}>
-          <div className={ui.resultRange}>
-            Hiển thị <strong>{currentPage * 10 + 1}–{Math.min((currentPage + 1) * 10, totalElements)}</strong> trong <strong>{totalElements}</strong> đơn hàng
-          </div>
-          <div className={ui.pageButtons}>
-            <button type="button" aria-label="Trang trước" disabled={currentPage === 0} onClick={() => setCurrentPage((page) => page - 1)}>
-              <ChevronLeft size={16} />
-            </button>
-            <span>{currentPage + 1} <small>/ {totalPages}</small></span>
-            <button type="button" aria-label="Trang sau" disabled={currentPage + 1 >= totalPages} onClick={() => setCurrentPage((page) => page + 1)}>
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
+      <ManagementPagination currentPage={currentPage + 1} totalPages={totalPages} totalElements={totalElements} pageSize={pageSize} loading={isLoading} itemLabel="đơn hàng" onPageChange={value => setCurrentPage(value - 1)} onPageSizeChange={value => { setCurrentPage(0); setPageSize(value); }} />
       </section>
 
       <Modal

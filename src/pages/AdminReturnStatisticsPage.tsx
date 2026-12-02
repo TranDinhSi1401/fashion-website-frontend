@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlarmClock,
-  CalendarDays,
-  ChevronRight,
+  ClipboardCheck,
+  MessageSquare,
   CircleDollarSign,
-  Info,
   PackageSearch,
   Percent,
   RefreshCw,
@@ -15,7 +14,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import AdminNav from '../components/admin/AdminNav';
-import { Badge, Button, Input, Select } from '../components/ui';
+import StatisticsPeriodControls, { type DateRange } from '../components/admin/StatisticsPeriodControls';
+import MetricInfo from '../components/admin/MetricInfo';
+import StatisticsAlerts, { type StatisticsAlert } from '../components/admin/StatisticsAlerts';
+import { Badge, Button, Select } from '../components/ui';
 import { RETURN_REASON_META } from '../constants/returnMeta';
 import { useAuth } from '../context/AuthContext';
 import { returnStatisticsService } from '../services/returnStatisticsService';
@@ -28,7 +30,6 @@ import type {
   ReturnProductStatistics,
   ReturnReasonStatistics,
   ReturnSlaStatistics,
-  ReturnStatisticsRange,
 } from '../types/returnStatistics';
 import { extractErrorMessage, formatCurrencyVND } from '../utils/format';
 import styles from './AdminReturnStatisticsPage.module.css';
@@ -57,11 +58,6 @@ const daysBefore = (value: string, days: number) => {
   date.setUTCDate(date.getUTCDate() - days);
   return date.toISOString().slice(0, 10);
 };
-
-const validDate = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  Number.isFinite(Date.parse(value)) &&
-  new Date(value).toISOString().slice(0, 10) === value;
 
 const num = (value?: number | null) => (value ?? 0).toLocaleString('vi-VN');
 const pct = (value?: number | null) => `${(value ?? 0).toFixed(2)}%`;
@@ -175,12 +171,11 @@ export default function AdminReturnStatisticsPage() {
   const { isAdmin } = useAuth();
   const today = todayDate();
 
-  const [appliedRange, setAppliedRange] = useState<ReturnStatisticsRange>(() => ({
+  const [appliedRange, setAppliedRange] = useState<DateRange>(() => ({
     from: daysBefore(today, 29),
     to: today,
   }));
-  const [draftRange, setDraftRange] = useState(appliedRange);
-  const [rangeError, setRangeError] = useState('');
+  const [activePreset, setActivePreset] = useState<number | null>(30);
 
   const [period, setPeriod] = useState<ReturnFinancialPeriod>('day');
   const [topLimit, setTopLimit] = useState<number>(10);
@@ -242,25 +237,10 @@ export default function AdminReturnStatisticsPage() {
     sla.loading ||
     (isAdmin && customerRisks.loading);
 
-  const applyRange = (event: FormEvent) => {
-    event.preventDefault();
-    const fromVal = draftRange.from || '';
-    const toVal = draftRange.to || '';
-    if (!validDate(fromVal) || !validDate(toVal)) {
-      setRangeError('Chọn đủ ngày bắt đầu và ngày kết thúc hợp lệ.');
-      return;
-    }
-    if (fromVal > toVal) {
-      setRangeError('Từ ngày phải trước hoặc bằng đến ngày.');
-      return;
-    }
-    if (toVal > today) {
-      setRangeError('Không thể chọn ngày trong tương lai.');
-      return;
-    }
-    setRangeError('');
-    setAppliedRange({ from: fromVal, to: toVal });
-  };
+  function changeRange(range: DateRange, preset: number | null) {
+    setActivePreset(preset);
+    if (range.from !== appliedRange.from || range.to !== appliedRange.to) setAppliedRange(range);
+  }
 
   // Financial Combo Chart computation
   const financialChart = useMemo(() => {
@@ -362,103 +342,36 @@ export default function AdminReturnStatisticsPage() {
     return { rate, color, radius, circumference, dash };
   }, [sla.data]);
 
-  const backlogItems = overview.data
-    ? [
-        {
-          status: 'PENDING_APPROVAL' as ReturnRequestStatus,
-          label: 'Chờ duyệt',
-          count: overview.data.pendingApprovalCount ?? 0,
-        },
-        {
-          status: 'WAITING_FOR_RETURN_DELIVERY' as ReturnRequestStatus,
-          label: 'Chờ hàng về',
-          count: overview.data.waitingDeliveryCount ?? 0,
-        },
-        {
-          status: 'INSPECTING' as ReturnRequestStatus,
-          label: 'Chờ kiểm kho',
-          count: overview.data.inspectingCount ?? 0,
-        },
-        {
-          status: 'WAITING_CUSTOMER_FEEDBACK' as ReturnRequestStatus,
-          label: 'Chờ khách phản hồi',
-          count: overview.data.waitingCustomerFeedbackCount ?? 0,
-        },
-        {
-          status: 'WAITING_REFUND' as ReturnRequestStatus,
-          label: 'Chờ chuyển khoản',
-          count: overview.data.waitingRefundCount ?? 0,
-        },
-      ]
-    : [];
+  const backlogItems: StatisticsAlert[] = overview.data ? [
+    { id: 'approval', title: 'Chờ duyệt', count: overview.data.pendingApprovalCount ?? 0, unit: 'phiếu',
+      icon: ClipboardCheck, level: 'warning', href: '/admin/returns?status=PENDING_APPROVAL' },
+    { id: 'delivery', title: 'Chờ hàng về', count: overview.data.waitingDeliveryCount ?? 0, unit: 'phiếu',
+      icon: Truck, level: 'warning', href: '/admin/returns?status=WAITING_FOR_RETURN_DELIVERY' },
+    { id: 'inspection', title: 'Chờ kiểm kho', count: overview.data.inspectingCount ?? 0, unit: 'phiếu',
+      icon: PackageSearch, level: 'warning', href: '/admin/returns?status=INSPECTING' },
+    { id: 'feedback', title: 'Chờ khách phản hồi', count: overview.data.waitingCustomerFeedbackCount ?? 0, unit: 'phiếu',
+      icon: MessageSquare, level: 'warning', href: '/admin/returns?status=WAITING_CUSTOMER_FEEDBACK' },
+    { id: 'refund', title: 'Chờ chuyển khoản', count: overview.data.waitingRefundCount ?? 0, unit: 'phiếu',
+      icon: Wallet, level: 'warning', href: '/admin/returns?status=WAITING_REFUND' },
+    { id: 'dormant', title: 'Lưu kho trên 30 ngày', count: overview.data.dormantOver30DaysCount ?? 0, unit: 'phiếu',
+      icon: AlarmClock, level: 'danger', href: isAdmin ? '/admin/returns/dormant-reviews' : undefined },
+  ] : [];
 
   return (
-    <div className={`${styles.page} container py-8 sm:py-10`}>
+    <div className={`${styles.page} container py-4 sm:py-5`}>
       <AdminNav
+        compact
         title="Thống kê trả hàng & hoàn tiền"
-        subtitle="Theo dõi tỷ lệ trả hàng, chi phí hoàn tiền, thu hồi tồn kho, hiệu suất SLA và rủi ro khách hàng."
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            icon={RefreshCw}
-            loading={anyLoading}
-            onClick={() => setReload((v) => v + 1)}
-          >
-            Làm mới
-          </Button>
-        }
+        actions={<div className={styles.headerActions}>
+          <StatisticsPeriodControls activePreset={activePreset} range={appliedRange}
+            today={today} loading={anyLoading}
+            onPreset={days => changeRange({ from: daysBefore(today, days - 1), to: today }, days)}
+            onRange={range => changeRange(range, null)} />
+          <Button variant="outline" size="sm" icon={RefreshCw} loading={anyLoading} onClick={() => setReload(value => value + 1)}>Làm mới</Button>
+        </div>}
       />
 
-      <form className={styles.toolbar} onSubmit={applyRange} noValidate>
-        <div className={styles.dateFields}>
-          <Input
-            label="Từ ngày"
-            type="date"
-            value={draftRange.from || ''}
-            min="1000-01-01"
-            max={
-              draftRange.to && draftRange.to < today ? draftRange.to : today
-            }
-            onChange={(e) => {
-              setDraftRange((old) => ({ ...old, from: e.target.value }));
-              setRangeError('');
-            }}
-          />
-          <Input
-            label="Đến ngày"
-            type="date"
-            value={draftRange.to || ''}
-            min={draftRange.from || ''}
-            max={today}
-            onChange={(e) => {
-              setDraftRange((old) => ({ ...old, to: e.target.value }));
-              setRangeError('');
-            }}
-          />
-        </div>
-        <Button type="submit" icon={CalendarDays} loading={anyLoading}>
-          Áp dụng
-        </Button>
-        {rangeError && (
-          <p role="alert" className={styles.filterError}>
-            {rangeError}
-          </p>
-        )}
-      </form>
-
-      {/* 1. OVERVIEW & LIVE BACKLOG */}
-      <section className={styles.section} aria-labelledby="return-overview-heading">
-        <div className={styles.sectionHeader}>
-          <div className={styles.sectionTitleWrap}>
-            <RotateCcw size={18} className={styles.sectionIcon} />
-            <div>
-              <h2 id="return-overview-heading">1. Tổng quan &amp; Hàng đợi cần xử lý ngay</h2>
-              <p>Số liệu tổng hợp trong kỳ và tồn đọng hiện tại trên toàn hệ thống</p>
-            </div>
-          </div>
-        </div>
-
+      <section className={styles.overview} aria-label="Tổng quan phiếu trả">
         {overview.loading && (
           <p role="status" className={styles.sectionMessage}>
             Đang tải dữ liệu tổng quan...
@@ -481,11 +394,7 @@ export default function AdminReturnStatisticsPage() {
                 <p>Phiếu trả phát sinh trong kỳ</p>
               </article>
 
-              <article
-                className={`${styles.kpiCard} ${
-                  (overview.data.orderReturnRate ?? 0) > 10 ? styles.kpiWarning : ''
-                }`}
-              >
+              <article className={styles.kpiCard}>
                 <div className={styles.kpiLabel}>
                   <span>Tỷ lệ trả hàng (%)</span>
                   <Percent size={18} />
@@ -508,7 +417,7 @@ export default function AdminReturnStatisticsPage() {
 
               <Link
                 to="/admin/returns?isOverdue=true"
-                className={`${styles.kpiCard} ${styles.kpiDanger}`}
+                className={`${styles.kpiCard} ${(overview.data.activeOverdueCount ?? 0) > 0 ? styles.kpiDanger : ''}`}
               >
                 <div className={styles.kpiLabel}>
                   <span>Đang quá hạn SLA</span>
@@ -519,48 +428,7 @@ export default function AdminReturnStatisticsPage() {
               </Link>
             </div>
 
-            <div className={styles.backlogWrap}>
-              <div className={styles.backlogHeader}>
-                <span className={styles.backlogTitle}>Việc cần xử lý ngay</span>
-                {isAdmin ? (
-                  <Link
-                    to="/admin/returns/dormant-reviews"
-                    className={styles.dormantBadge}
-                  >
-                    <AlarmClock size={14} />
-                    <span>
-                      Lưu kho &gt; 30 ngày cần rà soát:{' '}
-                      <strong>{num(overview.data.dormantOver30DaysCount)}</strong>
-                    </span>
-                  </Link>
-                ) : (
-                  <span className={styles.dormantBadge}>
-                    <AlarmClock size={14} />
-                    <span>
-                      Lưu kho &gt; 30 ngày cần rà soát:{' '}
-                      <strong>{num(overview.data.dormantOver30DaysCount)}</strong>
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              <div className={styles.backlogFlow}>
-                {backlogItems.map((item, idx) => (
-                  <div key={item.status} className={styles.backlogStep}>
-                    <Link
-                      to={`/admin/returns?status=${item.status}`}
-                      className={styles.backlogPill}
-                    >
-                      <span>{item.label}</span>
-                      <strong>{num(item.count)}</strong>
-                    </Link>
-                    {idx < backlogItems.length - 1 && (
-                      <ChevronRight size={16} className={styles.flowArrow} />
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
+            <StatisticsAlerts className={styles.backlogAlerts} label="Việc cần xử lý ngay" items={backlogItems} />
           </>
         )}
       </section>
@@ -572,7 +440,7 @@ export default function AdminReturnStatisticsPage() {
             <Wallet size={18} className={styles.sectionIcon} />
             <div>
               <h2 id="return-financial-heading">
-                2. Tài chính Hoàn tiền &amp; Chi phí Ship Ngược
+                Tài chính Hoàn tiền &amp; Chi phí Ship Ngược
               </h2>
               <p>So sánh tiền bán được với tiền đã hoàn lại và phí ship trả hàng</p>
             </div>
@@ -586,17 +454,16 @@ export default function AdminReturnStatisticsPage() {
                 ['month', 'Tháng'],
               ] as const
             ).map(([val, label]) => (
-              <button
+              <Button
                 key={val}
                 type="button"
+                size="sm"
+                variant={period === val ? 'primary' : 'secondary'}
                 aria-pressed={period === val}
-                className={`${styles.segmentBtn} ${
-                  period === val ? styles.segmentActive : ''
-                }`}
                 onClick={() => setPeriod(val)}
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -784,7 +651,7 @@ export default function AdminReturnStatisticsPage() {
             <RotateCcw size={18} className={styles.sectionIcon} />
             <div>
               <h2 id="return-reasons-heading">
-                3. Lý do Trả hàng &amp; Độ lệch Kiểm định
+                Lý do Trả hàng &amp; Độ lệch Kiểm định
               </h2>
               <p>Phân bổ 3 nhóm lý do trả hàng và chất lượng kiểm định kho</p>
             </div>
@@ -926,9 +793,8 @@ export default function AdminReturnStatisticsPage() {
             <PackageSearch size={18} className={styles.sectionIcon} />
             <div>
               <h2 id="return-products-heading">
-                4. Sản phẩm / Biến thể bị trả nhiều &amp; Thu hồi Tồn kho
+                Sản phẩm / Biến thể bị trả nhiều &amp; Thu hồi Tồn kho
               </h2>
-              <p>Tỷ lệ nhập lại kho bán tiếp, hàng hỏng và xếp hạng biến thể trả nhiều</p>
             </div>
           </div>
         </div>
@@ -981,13 +847,13 @@ export default function AdminReturnStatisticsPage() {
                     <div className={`${styles.recoveryItem} ${styles.recoveryRestocked}`}>
                       <span>Đã nhập kho bán lại</span>
                       <strong>{num(products.data.totalRestockedUnits)} chiếc</strong>
-                      <p>Đủ điều kiện bán tiếp ({pct(restockedPct)})</p>
+                      <p>{pct(restockedPct)} đã chấp nhận</p>
                     </div>
 
                     <div className={`${styles.recoveryItem} ${styles.recoveryPending}`}>
                       <span>Chờ kho phân loại</span>
                       <strong>{num(products.data.pendingRestockUnits)} chiếc</strong>
-                      <p>Đang chờ kiểm tra nhập kho ({pct(pendingPct)})</p>
+                      <p>{pct(pendingPct)} đã chấp nhận</p>
                     </div>
 
                     <div className={`${styles.recoveryItem} ${styles.recoveryWriteOff}`}>
@@ -1000,7 +866,7 @@ export default function AdminReturnStatisticsPage() {
                     </div>
                   </div>
 
-                  <div className={styles.stackedTrack} aria-label="Phân bổ thu hồi tồn kho">
+                  {accepted > 0 && <div className={styles.stackedTrack} aria-label="Phân bổ thu hồi tồn kho">
                     <div
                       className={styles.stackedRestocked}
                       style={{ width: `${restockedPct}%` }}
@@ -1022,7 +888,7 @@ export default function AdminReturnStatisticsPage() {
                         products.data.confirmedWriteOffUnits
                       )} chiếc`}
                     />
-                  </div>
+                  </div>}
                 </div>
               );
             })()}
@@ -1031,7 +897,7 @@ export default function AdminReturnStatisticsPage() {
               <span className={styles.backlogTitle}>Top biến thể bị trả nhiều nhất</span>
               <div className={styles.controlSelect}>
                 <Select
-                  label="Số lượng hiển thị"
+                  aria-label="Số biến thể hiển thị"
                   value={String(topLimit)}
                   onChange={(e) => setTopLimit(Number(e.target.value))}
                   options={[
@@ -1129,7 +995,7 @@ export default function AdminReturnStatisticsPage() {
             <AlarmClock size={18} className={styles.sectionIcon} />
             <div>
               <h2 id="return-sla-heading">
-                5. Phễu Trạng thái &amp; Hiệu suất SLA 2 ngày làm việc
+                Phễu Trạng thái &amp; Hiệu suất SLA 2 ngày làm việc
               </h2>
               <p>Tốc độ xử lý trung bình từng khâu và phân bổ hồ sơ theo trạng thái</p>
             </div>
@@ -1297,55 +1163,16 @@ export default function AdminReturnStatisticsPage() {
           <div className={styles.sectionHeader}>
             <div className={styles.sectionTitleWrap}>
               <ShieldAlert size={18} className={styles.sectionIcon} />
-              <div>
-                <h2 id="return-risks-heading">
-                  6. Cảnh báo Khách hàng Trả hàng Bất thường (Chỉ ADMIN)
-                </h2>
-                <p>Theo dõi các tài khoản có tần suất trả hàng hoặc lệch kiểm định cao</p>
-              </div>
+              <h2 id="return-risks-heading">Cảnh báo khách hàng trả hàng bất thường</h2>
+              <MetricInfo>Theo dõi tài khoản có tần suất trả hàng hoặc lệch kiểm định cao. Kho cần quay video cận cảnh khi kiểm định hàng hoàn của các tài khoản này. Hệ thống không tự động khóa tài khoản.</MetricInfo>
+            </div>
+            <div className={styles.riskToolbar}>
+              {customerRisks.data && <span className={styles.riskCount}>{num(customerRisks.data.flaggedCustomerCount)} tài khoản cần lưu ý</span>}
+              <Select aria-label="Số phiếu trả tối thiểu" value={String(minReturns)}
+                onChange={event => setMinReturns(Number(event.target.value))}
+                options={[2, 3, 5].map(value => ({ value: String(value), label: 'Từ ' + value + ' phiếu trả' }))} />
             </div>
           </div>
-
-          <div className={styles.infoBanner}>
-            <Info size={16} className="shrink-0 mt-0.5 text-accent-gold" />
-            <span>
-              Danh sách này dùng để lưu ý Kho quay video cận cảnh khi kiểm định kiện
-              hàng hoàn của các tài khoản có tỷ lệ trả cao, không dùng để khóa tài
-              khoản tự động.
-            </span>
-          </div>
-
-          <div className={styles.riskToolbar}>
-            <div className={styles.riskFilterGroup}>
-              <span className={styles.riskFilterLabel}>Hiển thị khách trả từ:</span>
-              <div
-                className={styles.segmented}
-                role="group"
-                aria-label="Lọc theo số phiếu trả tối thiểu"
-              >
-                {[2, 3, 5].map((threshold) => (
-                  <button
-                    key={threshold}
-                    type="button"
-                    aria-pressed={minReturns === threshold}
-                    className={`${styles.segmentBtn} ${
-                      minReturns === threshold ? styles.segmentActive : ''
-                    }`}
-                    onClick={() => setMinReturns(threshold)}
-                  >
-                    {threshold} phiếu trở lên
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {customerRisks.data && (
-              <Badge variant="warning" className="px-3 py-1.5 text-xs font-semibold">
-                Có {num(customerRisks.data.flaggedCustomerCount)} tài khoản cần lưu ý
-              </Badge>
-            )}
-          </div>
-
           {customerRisks.loading && (
             <p role="status" className={styles.sectionMessage}>
               Đang tải danh sách cảnh báo khách hàng...

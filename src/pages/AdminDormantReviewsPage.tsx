@@ -31,7 +31,7 @@ import { pageToSpring, formatVND, formatDateTime } from '../utils/returnHelpers'
 import AdminReturnSubNav from '../components/returns/AdminReturnSubNav';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
-import Pagination from '../components/ui/Pagination';
+import ManagementPagination from '../components/admin/ManagementPagination';
 
 /**
  * Chức năng: Hiển thị danh sách các hồ sơ lưu kho quá 30 ngày để Admin quyết định phương án giải quyết dứt điểm.
@@ -52,7 +52,7 @@ export default function AdminDormantReviewsPage() {
   // State dữ liệu & phân trang
   const [pageData, setPageData] = useState<SpringPage<ReturnRequestResponse> | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -255,14 +255,7 @@ export default function AdminDormantReviewsPage() {
         </div>
       )}
 
-      {/* Phân trang 1-based */}
-      <div className="mt-6 flex justify-center">
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={(page) => setCurrentPage(page)}
-        />
-      </div>
+      <ManagementPagination currentPage={currentPage} totalPages={totalPages} totalElements={totalElements} pageSize={pageSize} loading={isLoading} itemLabel="hồ sơ" onPageChange={setCurrentPage} onPageSizeChange={value => { setCurrentPage(1); setPageSize(value); }} />
     </div>
   );
 }

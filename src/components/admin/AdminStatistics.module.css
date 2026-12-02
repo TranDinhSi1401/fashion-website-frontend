@@ -1,0 +1,145 @@
+.page:global(.container) {
+  max-width: var(--container-max-width);
+}
+
+.page h1 {
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+.panel,
+.card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  background: var(--bg-elevated);
+}
+
+.featured {
+  background: var(--bg-dark);
+  border-color: var(--bg-dark);
+  color: var(--text-inverse);
+}
+
+.panelHeading,
+.metricLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panelHeading {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.panelHeading :is(h2, h3),
+.panelTitle {
+  margin: 0 0 6px;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+  color: var(--text-primary);
+}
+
+.metricLabel {
+  align-items: center;
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+}
+
+.metricLabel svg {
+  flex-shrink: 0;
+  color: var(--color-accent-gold);
+}
+
+.metricValue,
+.card > strong {
+  display: block;
+  margin: 20px 0 8px;
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.panelHeading p,
+.metricDescription,
+.card > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+.featured :is(.metricDescription, p) {
+  color: var(--text-disabled);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--fs-sm);
+}
+
+.table th {
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wider);
+}
+
+.table td {
+  padding: 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.message {
+  padding: 32px 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-base);
+  text-align: center;
+}
+
+.error {
+  padding: 16px;
+  border-left: 3px solid var(--status-error);
+  background: rgba(208, 2, 27, .08);
+  color: var(--status-error);
+  font-size: var(--fs-base);
+}
+
+@media (max-width: 640px) {
+  .panel,
+  .card {
+    padding: 16px;
+  }
+
+  .metricLabel {
+    gap: 8px;
+    font-size: var(--fs-sm);
+  }
+
+  .metricLabel svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .metricValue,
+  .card > strong {
+    font-size: var(--fs-xl);
+  }
+
+  .panelHeading {
+    margin-bottom: 16px;
+  }
+}

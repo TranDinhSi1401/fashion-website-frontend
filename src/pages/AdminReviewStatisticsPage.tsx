@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowUp,
@@ -21,7 +21,9 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import AdminNav from '../components/admin/AdminNav';
-import { Button, Input, Select, Modal, Pagination } from '../components/ui';
+import ManagementPagination from '../components/admin/ManagementPagination';
+import StatisticsPeriodControls, { type DateRange } from '../components/admin/StatisticsPeriodControls';
+import { Button, Input, Select, Modal } from '../components/ui';
 import { useNotifications } from '../context/NotificationContext';
 import { reviewService } from '../services/reviewService';
 import { ProductReviewResponse, ReviewHandleAction } from '../types/review';
@@ -46,7 +48,7 @@ function isPendingReport(review?: ProductReviewResponse | null): boolean {
   return (review.reportCount ?? 0) > 0 && !review.hidden;
 }
 
-const PAGE_SIZE = 10;
+
 const MAX_CUSTOM_AI_DAYS = 90; // Tối đa 3 tháng (90 ngày)
 
 interface ReviewStatsSnapshot {
@@ -75,21 +77,11 @@ const todayDate = () => {
   return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)!.value).join('-');
 };
 
-const startOfMonthDate = () => {
-  const today = todayDate();
-  return today.slice(0, 7) + '-01';
-};
-
 const daysBefore = (value: string, days: number) => {
   const date = new Date(value + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() - days);
   return date.toISOString().slice(0, 10);
 };
-
-const validDate = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  Number.isFinite(Date.parse(value)) &&
-  new Date(value).toISOString().slice(0, 10) === value;
 
 const formatDateVN = (dateStr?: string) => {
   if (!dateStr) return '';
@@ -236,12 +228,11 @@ const computeReviewStats = (reviews: ProductReviewResponse[]): ReviewStatsSnapsh
 
 export default function AdminReviewStatisticsPage() {
   const today = todayDate();
-  const startOfMonth = startOfMonthDate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { refresh: refreshNotifications } = useNotifications();
 
-  const [appliedRange, setAppliedRange] = useState({ from: startOfMonth, to: today });
-  const [draftRange, setDraftRange] = useState({ from: startOfMonth, to: today });
+  const [appliedRange, setAppliedRange] = useState<DateRange>(() => ({ from: daysBefore(today, 29), to: today }));
+  const [activePreset, setActivePreset] = useState<number | null>(30);
   const [starFilter, setStarFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -249,7 +240,6 @@ export default function AdminReviewStatisticsPage() {
   const [allReviews, setAllReviews] = useState<ProductReviewResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [rangeError, setRangeError] = useState('');
 
   // Trạng thái AI Tóm tắt (Mặc định khi vào trang là 1 ngày = Hôm nay)
   const [aiPresetDays, setAiPresetDays] = useState<string>('1');
@@ -280,6 +270,7 @@ export default function AdminReviewStatisticsPage() {
 
   // Phân trang & Nút nổi lên đầu trang
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState(10);
   const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
   const reviewListSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -378,16 +369,16 @@ export default function AdminReviewStatisticsPage() {
     setCurrentPage(1);
   }, [appliedRange.from, appliedRange.to, starFilter, statusFilter, searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(displayReviews.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(displayReviews.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedReviews = useMemo(() => {
-    const startIdx = (safeCurrentPage - 1) * PAGE_SIZE;
-    return displayReviews.slice(startIdx, startIdx + PAGE_SIZE);
-  }, [displayReviews, safeCurrentPage]);
+    const startIdx = (safeCurrentPage - 1) * pageSize;
+    return displayReviews.slice(startIdx, startIdx + pageSize);
+  }, [displayReviews, safeCurrentPage, pageSize]);
 
-  const startItemIndex = displayReviews.length === 0 ? 0 : (safeCurrentPage - 1) * PAGE_SIZE + 1;
-  const endItemIndex = Math.min(displayReviews.length, safeCurrentPage * PAGE_SIZE);
+  const startItemIndex = displayReviews.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
+  const endItemIndex = Math.min(displayReviews.length, safeCurrentPage * pageSize);
 
   // Gọi AI tạo tóm tắt theo số ngày tính đến hôm nay (bao gồm cả hôm nay, tự động giới hạn 1..90 ngày)
   const handleGenerateAiSummaryByDays = useCallback(
@@ -696,135 +687,109 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
     return Math.max(1, Number(aiPresetDays) || 1);
   }, [aiPresetDays, customAiDays]);
 
-  const applyFilterForm = (e: FormEvent) => {
-    e.preventDefault();
-    if (!validDate(draftRange.from) || !validDate(draftRange.to)) {
-      setRangeError('Vui lòng chọn ngày hợp lệ.');
-      return;
-    }
-    if (draftRange.from > draftRange.to) {
-      setRangeError('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
-      return;
-    }
-    if (draftRange.to > today) {
-      setRangeError('Không thể chọn ngày kết thúc trong tương lai.');
-      return;
-    }
-    setRangeError('');
-    setAppliedRange(draftRange);
+  const changeRange = (range: DateRange, preset: number | null) => {
+    setActivePreset(preset);
+    setAppliedRange(range);
   };
 
   const handleResetFilters = () => {
-    const defaultRange = { from: startOfMonth, to: today };
-    setRangeError('');
-    setDraftRange(defaultRange);
-    setAppliedRange(defaultRange);
     setStarFilter('all');
     setStatusFilter('all');
     setSearchQuery('');
   };
 
   const positivePct = stats.total > 0 ? Math.round((stats.positiveCount / stats.total) * 100) : 0;
+  const neutralPct = stats.total > 0 ? Math.round((stats.neutralCount / stats.total) * 100) : 0;
   const negativePct = stats.total > 0 ? Math.round((stats.negativeCount / stats.total) * 100) : 0;
 
   return (
-    <div className={`container py-8 sm:py-10 ${styles.page}`}>
+    <div className={`container py-4 sm:py-5 ${styles.page}`}>
       <AdminNav
+        compact
         title="Thống kê đánh giá sản phẩm"
-        subtitle="Tóm tắt phản hồi bằng AI, tổng quan chỉ số chất lượng và tra cứu danh sách đánh giá"
+        actions={<div className={styles.headerActions}>
+          <StatisticsPeriodControls activePreset={activePreset} range={appliedRange} today={today} loading={loading}
+            onPreset={days => changeRange({ from: daysBefore(today, days - 1), to: today }, days)}
+            onRange={range => changeRange(range, null)} />
+        </div>}
       />
 
       {error && <div className={styles.error}>{error}</div>}
 
-      {/* ================= 1. TÓM TẮT ĐÁNH GIÁ BẰNG AI (Ở TRÊN CÙNG - GỌN 1 HÀNG) ================= */}
-      <section className={styles.aiSection}>
-        <div className={`${styles.aiHeader} ${isAiCollapsed ? styles.aiHeaderCollapsed : ''}`}>
-          <div className={styles.aiTitleWrap}>
-            <div className={styles.aiIcon}>
-              <Bot size={18} />
-            </div>
-            <div>
-              <div className={styles.aiTitleRow}>
-                <h2>Tóm tắt AI</h2>
-                <span className={styles.aiPeriodText}>
-                  {aiRange.days === 1 ? (
-                    <>
-                      Hôm nay ({formatDateVN(today)}) · <strong>{aiTargetStats.total}</strong> đánh giá
-                    </>
-                  ) : (
-                    <>
-                      {aiRange.days} ngày gần nhất ({formatDateVN(aiRange.from)} – {formatDateVN(aiRange.to)}) ·{' '}
-                      <strong>{aiTargetStats.total}</strong> đánh giá
-                    </>
-                  )}
-                </span>
+      <section className={styles.kpiGrid} aria-label="Tổng quan đánh giá">
+        <div className={`${styles.kpiCard} ${styles.kpiFeatured}`}>
+          <div className={styles.kpiHeader}>
+            <span>Điểm trung bình</span>
+            <Star size={16} className="fill-amber-400 text-amber-400" />
+          </div>
+          <div className={styles.kpiValue}>{stats.average} / 5.0</div>
+          <p className={styles.kpiSub}>{stats.verifiedCount} đánh giá đã xác thực mua hàng</p>
+        </div>
+
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiHeader}>
+            <span>Tổng lượt đánh giá</span>
+            <MessageSquare size={16} className="text-amber-600" />
+          </div>
+          <div className={styles.kpiValue}>{stats.total.toLocaleString('vi-VN')}</div>
+          <p className={styles.kpiSub}>
+            {stats.withCommentCount} có bình luận · {stats.withImagesCount} có hình ảnh
+          </p>
+        </div>
+
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiHeader}>
+            <span>Hài lòng (4 – 5 sao)</span>
+            <ThumbsUp size={16} className="text-emerald-600" />
+          </div>
+          <div className={`${styles.kpiValue} text-emerald-700`}>{positivePct}%</div>
+          <p className={styles.kpiSub}>{stats.positiveCount} lượt đánh giá tích cực</p>
+        </div>
+
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiHeader}>
+            <span>Trung lập (3 sao)</span>
+            <Star size={16} />
+          </div>
+          <div className={styles.kpiValue}>{neutralPct}%</div>
+          <p className={styles.kpiSub}>{stats.neutralCount} lượt đánh giá trung lập</p>
+        </div>
+
+        <div className={styles.kpiCard}>
+          <div className={styles.kpiHeader}>
+            <span>Cần cải thiện (1 – 2 sao)</span>
+            <ThumbsDown size={16} className="text-rose-600" />
+          </div>
+          <div className={`${styles.kpiValue} text-rose-700`}>{negativePct}%</div>
+          <p className={styles.kpiSub}>{stats.negativeCount} lượt phản ánh chưa hài lòng</p>
+        </div>
+      </section>
+
+      <div className={styles.overviewGrid}>
+        <section className={styles.aiSection}>
+          <div className={`${styles.aiHeader} ${isAiCollapsed ? styles.aiHeaderCollapsed : ''}`}>
+            <div className={styles.aiTitleWrap}>
+              <div className={styles.aiIcon}>
+                <Bot size={18} />
+              </div>
+              <div>
+                <div className={styles.aiTitleRow}>
+                  <h2 className={styles.aiTitle}>Tóm tắt AI</h2>
+                  <span className={styles.aiPeriodText}>
+                    {aiRange.days === 1 ? (
+                      <>
+                        Hôm nay ({formatDateVN(today)}) · <strong>{aiTargetStats.total}</strong> đánh giá
+                      </>
+                    ) : (
+                      <>
+                        {aiRange.days} ngày gần nhất ({formatDateVN(aiRange.from)} – {formatDateVN(aiRange.to)}) ·{' '}
+                        <strong>{aiTargetStats.total}</strong> đánh giá
+                      </>
+                    )}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-
-          <div className={styles.aiActions}>
-            <div className={styles.aiDaysControl}>
-              <select
-                id="ai-days-select"
-                value={aiPresetDays}
-                onChange={(e) => {
-                  setAiPresetDays(e.target.value);
-                  setAiError('');
-                }}
-                disabled={aiLoading || loading}
-                className={styles.aiDaysSelect}
-                aria-label="Chọn phạm vi ngày tóm tắt"
-              >
-                <option value="1">Hôm nay</option>
-                <option value="3">3 ngày gần nhất</option>
-                <option value="7">7 ngày gần nhất</option>
-                <option value="14">14 ngày gần nhất</option>
-                <option value="30">30 ngày gần nhất</option>
-                <option value="custom">Tự nhập (tối đa 90 ngày)</option>
-              </select>
-
-              {aiPresetDays === 'custom' && (
-                <div className={styles.aiDaysInputWrap}>
-                  <input
-                    type="number"
-                    min={1}
-                    max={MAX_CUSTOM_AI_DAYS}
-                    placeholder="1-90"
-                    value={customAiDays}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (raw === '') {
-                        setCustomAiDays('');
-                        setAiError('');
-                        return;
-                      }
-                      const num = Number(raw);
-                      if (Number.isFinite(num)) {
-                        const clamped = Math.max(1, Math.min(MAX_CUSTOM_AI_DAYS, Math.floor(num)));
-                        setCustomAiDays(String(clamped));
-                        setAiError('');
-                      }
-                    }}
-                    disabled={aiLoading || loading}
-                    className={styles.aiDaysInput}
-                    title="Nhập từ 1 đến 90 ngày (tối đa 3 tháng)"
-                    aria-label="Nhập số ngày tính từ hôm nay (tối đa 90 ngày)"
-                  />
-                  <span className={styles.aiDaysUnit}>ngày</span>
-                </div>
-              )}
-            </div>
-
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={Sparkles}
-              disabled={aiLoading || loading}
-              onClick={() => void handleGenerateAiSummaryByDays(resolvedSelectedAiDays)}
-            >
-              {aiLoading ? 'Đang tóm tắt...' : 'Tóm tắt'}
-            </Button>
 
             <button
               type="button"
@@ -836,96 +801,116 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
             >
               {isAiCollapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
             </button>
-          </div>
-        </div>
+            <div className={styles.aiActions}>
+              <div className={styles.aiDaysControl}>
+                <select
+                  id="ai-days-select"
+                  value={aiPresetDays}
+                  onChange={(e) => {
+                    setAiPresetDays(e.target.value);
+                    setAiError('');
+                  }}
+                  disabled={aiLoading || loading}
+                  className={styles.aiDaysSelect}
+                  aria-label="Chọn phạm vi ngày tóm tắt"
+                >
+                  <option value="1">Hôm nay</option>
+                  <option value="3">3 ngày gần nhất</option>
+                  <option value="7">7 ngày gần nhất</option>
+                  <option value="14">14 ngày gần nhất</option>
+                  <option value="30">30 ngày gần nhất</option>
+                  <option value="custom">Tự nhập (tối đa 90 ngày)</option>
+                </select>
 
-        {!isAiCollapsed && (
-          <div className={styles.aiBody}>
-            {aiError && <div className={styles.error}>{aiError}</div>}
-
-            {aiLoading ? (
-              <div className={styles.aiLoading}>
-                <RefreshCw size={16} className="animate-spin text-amber-600" />
-                <span>
-                  Đang phân tích đánh giá{' '}
-                  {resolvedSelectedAiDays === 1
-                    ? `hôm nay (${formatDateVN(today)})`
-                    : `${resolvedSelectedAiDays} ngày gần nhất`}
-                  ...
-                </span>
+                {aiPresetDays === 'custom' && (
+                  <div className={styles.aiDaysInputWrap}>
+                    <input
+                      type="number"
+                      min={1}
+                      max={MAX_CUSTOM_AI_DAYS}
+                      placeholder="1-90"
+                      value={customAiDays}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setCustomAiDays('');
+                          setAiError('');
+                          return;
+                        }
+                        const num = Number(raw);
+                        if (Number.isFinite(num)) {
+                          const clamped = Math.max(1, Math.min(MAX_CUSTOM_AI_DAYS, Math.floor(num)));
+                          setCustomAiDays(String(clamped));
+                          setAiError('');
+                        }
+                      }}
+                      disabled={aiLoading || loading}
+                      className={styles.aiDaysInput}
+                      title="Nhập từ 1 đến 90 ngày (tối đa 3 tháng)"
+                      aria-label="Nhập số ngày tính từ hôm nay (tối đa 90 ngày)"
+                    />
+                    <span className={styles.aiDaysUnit}>ngày</span>
+                  </div>
+                )}
               </div>
-            ) : aiTargetStats.total === 0 ? (
-              <div className={styles.aiNotice}>
-                <span>
-                  {aiRange.days === 1 ? (
-                    <>
-                      Chưa có đánh giá nào trong <strong>hôm nay ({formatDateVN(today)})</strong>. Bạn
-                      có thể chọn mốc ngày khác ở góc phải rồi nhấn <strong>Tóm tắt</strong>.
-                    </>
-                  ) : (
-                    <>
-                      Không có đánh giá nào trong <strong>{aiRange.days} ngày gần nhất</strong> (
-                      {formatDateVN(aiRange.from)} – {formatDateVN(aiRange.to)}).
-                    </>
-                  )}
-                </span>
-              </div>
-            ) : aiSummary ? (
-              <FormattedAiReport content={aiSummary} />
-            ) : (
-              <div className={styles.aiNotice}>
-                <span>
-                  Có <strong>{aiTargetStats.total}</strong> đánh giá. Nhấn <strong>Tóm tắt</strong> để
-                  xem phân tích AI.
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
 
-      {/* ================= 2. TỔNG QUAN CHỈ SỐ & PHÂN BỐ MỨC SAO (KHÔNG LẶP LẠI) ================= */}
-      <div className={styles.overviewGrid}>
-        {/* 4 Thẻ chỉ số cốt lõi */}
-        <div className={styles.kpiGrid}>
-          <div className={`${styles.kpiCard} ${styles.kpiFeatured}`}>
-            <div className={styles.kpiHeader}>
-              <span>Điểm trung bình</span>
-              <Star size={16} className="fill-amber-400 text-amber-400" />
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={Sparkles}
+                disabled={aiLoading || loading}
+                onClick={() => void handleGenerateAiSummaryByDays(resolvedSelectedAiDays)}
+              >
+                {aiLoading ? 'Đang tóm tắt...' : 'Tóm tắt'}
+              </Button>
             </div>
-            <div className={styles.kpiValue}>{stats.average} / 5.0</div>
-            <p className={styles.kpiSub}>{stats.verifiedCount} đánh giá đã xác thực mua hàng</p>
           </div>
 
-          <div className={styles.kpiCard}>
-            <div className={styles.kpiHeader}>
-              <span>Tổng lượt đánh giá</span>
-              <MessageSquare size={16} className="text-amber-600" />
-            </div>
-            <div className={styles.kpiValue}>{stats.total.toLocaleString('vi-VN')}</div>
-            <p className={styles.kpiSub}>
-              {stats.withCommentCount} có bình luận · {stats.withImagesCount} có hình ảnh
-            </p>
-          </div>
+          {!isAiCollapsed && (
+            <div className={styles.aiBody}>
+              {aiError && <div className={styles.error}>{aiError}</div>}
 
-          <div className={styles.kpiCard}>
-            <div className={styles.kpiHeader}>
-              <span>Hài lòng (4 – 5 sao)</span>
-              <ThumbsUp size={16} className="text-emerald-600" />
+              {aiLoading ? (
+                <div className={styles.aiLoading}>
+                  <RefreshCw size={16} className="animate-spin text-amber-600" />
+                  <span>
+                    Đang phân tích đánh giá{' '}
+                    {resolvedSelectedAiDays === 1
+                      ? `hôm nay (${formatDateVN(today)})`
+                      : `${resolvedSelectedAiDays} ngày gần nhất`}
+                    ...
+                  </span>
+                </div>
+              ) : aiTargetStats.total === 0 ? (
+                <div className={styles.aiNotice}>
+                  <span>
+                    {aiRange.days === 1 ? (
+                      <>
+                        Chưa có đánh giá nào trong <strong>hôm nay ({formatDateVN(today)})</strong>. Bạn
+                        có thể chọn mốc ngày khác ở góc phải rồi nhấn <strong>Tóm tắt</strong>.
+                      </>
+                    ) : (
+                      <>
+                        Không có đánh giá nào trong <strong>{aiRange.days} ngày gần nhất</strong> (
+                        {formatDateVN(aiRange.from)} – {formatDateVN(aiRange.to)}).
+                      </>
+                    )}
+                  </span>
+                </div>
+              ) : aiSummary ? (
+                <FormattedAiReport content={aiSummary} />
+              ) : (
+                <div className={styles.aiNotice}>
+                  <span>
+                    Có <strong>{aiTargetStats.total}</strong> đánh giá. Nhấn <strong>Tóm tắt</strong> để
+                    xem phân tích AI.
+                  </span>
+                </div>
+              )}
             </div>
-            <div className={`${styles.kpiValue} text-emerald-700`}>{positivePct}%</div>
-            <p className={styles.kpiSub}>{stats.positiveCount} lượt đánh giá tích cực</p>
-          </div>
-
-          <div className={styles.kpiCard}>
-            <div className={styles.kpiHeader}>
-              <span>Cần cải thiện (1 – 2 sao)</span>
-              <ThumbsDown size={16} className="text-rose-600" />
-            </div>
-            <div className={`${styles.kpiValue} text-rose-700`}>{negativePct}%</div>
-            <p className={styles.kpiSub}>{stats.negativeCount} lượt phản ánh chưa hài lòng</p>
-          </div>
-        </div>
+          )}
+        </section>
 
         {/* Phân bố 5 mức sao */}
         <div className={styles.starPanel}>
@@ -995,31 +980,7 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
           </div>
         </div>
 
-        {/* Bộ lọc 1 dòng gọn gàng đặt ngay tại Danh sách đánh giá */}
-        <form onSubmit={applyFilterForm} className={styles.filterBar} noValidate>
-          <Input
-            label="Từ ngày"
-            type="date"
-            value={draftRange.from}
-            max={draftRange.to || today}
-            onChange={(e) => {
-              setDraftRange((prev) => ({ ...prev, from: e.target.value }));
-              setRangeError('');
-            }}
-          />
-
-          <Input
-            label="Đến ngày"
-            type="date"
-            value={draftRange.to}
-            min={draftRange.from}
-            max={today}
-            onChange={(e) => {
-              setDraftRange((prev) => ({ ...prev, to: e.target.value }));
-              setRangeError('');
-            }}
-          />
-
+        <div className={styles.filterBar}>
           <Select
             label="Mức sao"
             value={starFilter}
@@ -1060,21 +1021,17 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
           />
 
           <div className={styles.filterActions}>
-            <Button type="submit" variant="primary" disabled={loading}>
-              Lọc
-            </Button>
             <Button
               type="button"
               variant="secondary"
               icon={RotateCcw}
               onClick={handleResetFilters}
               disabled={loading}
-              title="Đặt lại bộ lọc"
+              aria-label="Đặt lại bộ lọc danh sách"
+              title="Đặt lại bộ lọc danh sách"
             />
           </div>
-
-          {rangeError && <p className={styles.filterError}>{rangeError}</p>}
-        </form>
+        </div>
 
         {!loading && displayReviews.length > 0 && (
           <div className={styles.tableMetaBar}>
@@ -1213,21 +1170,7 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
               </table>
             </div>
 
-            {totalPages > 1 && (
-              <Pagination
-                currentPage={safeCurrentPage}
-                totalPages={totalPages}
-                onPageChange={(page) => {
-                  setCurrentPage(page);
-                  if (reviewListSectionRef.current) {
-                    const top =
-                      reviewListSectionRef.current.getBoundingClientRect().top + window.scrollY - 20;
-                    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-                  }
-                }}
-                className="mt-6"
-              />
-            )}
+            <ManagementPagination currentPage={safeCurrentPage} totalPages={totalPages} totalElements={displayReviews.length} pageSize={pageSize} loading={loading} itemLabel="đánh giá" onPageChange={setCurrentPage} onPageSizeChange={value => { setCurrentPage(1); setPageSize(value); }} />
           </>
         )}
       </section>

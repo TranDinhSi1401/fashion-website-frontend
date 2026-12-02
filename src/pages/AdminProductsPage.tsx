@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
-import { Plus, Edit2, Trash2, Eye, RefreshCw, Search, SlidersHorizontal, ChevronDown, ChevronLeft, ChevronRight, Package, ImageOff, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, Eye, RefreshCw, Search, SlidersHorizontal, ChevronDown, Package, ImageOff, X } from 'lucide-react';
 import AdminNav from '../components/admin/AdminNav';
+import ManagementPagination from '../components/admin/ManagementPagination';
 import CategoryCreateModal from '../components/admin/CategoryCreateModal';
 import ProductAttributeSelect from '../components/admin/ProductAttributeSelect';
 import { DEFAULT_COLORS, DEFAULT_SIZES, newVariant, normalizeVariantSize, variantKey, uniqueChoices, generateVariantGrid, appendVariants, parseVariantTable } from '../utils/productEditor';
@@ -13,17 +14,16 @@ import { useAuth } from '../context/AuthContext';
 import { ProductResponse, ProductFilters, ProductPage, ProductVariantInput, ProductImageInput } from '../types/product';
 import { Button, Checkbox, Input, Modal, Select } from '../components/ui';
 import MoneyInput from '../components/ui/MoneyInput';
-import { formatSizeGuide, parseSizeGuide } from '../utils/sizeGuide';
 import ProductPrice from '../components/product/ProductPrice';
 import { extractErrorMessage, extractProductImage } from '../utils/format';
 import ui from './AdminProductsPage.module.css';
 import editorStyles from './ProductEditor.module.css';
 
-const PRODUCTS_PER_PAGE = 10;
+
 
 type VariantTarget = { id: number; focus: 'stock' | 'status' };
 
-const emptyForm = { name: '', slug: '', description: '', sizeGuide: '', basePrice: '', categoryId: 0, isActive: true };
+const emptyForm = { name: '', slug: '', description: '', basePrice: '', categoryId: 0, isActive: true };
 const emptyFilters = { keyword: '', categoryId: '', minPrice: '', maxPrice: '', color: '', size: '', isActive: '', inStock: '', sort: 'newest' };
 
 export default function AdminProductsPage() {
@@ -32,6 +32,7 @@ export default function AdminProductsPage() {
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [result, setResult] = useState<ProductPage | null>(null);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
   const [filters, setFilters] = useState(() => ({ ...emptyFilters, keyword: searchParams.get('keyword') || '', isActive: ['true', 'false'].includes(searchParams.get('isActive') || '') ? searchParams.get('isActive')! : '', inStock: ['true', 'false'].includes(searchParams.get('inStock') || '') ? searchParams.get('inStock')! : '' }));
   const [filterReset, setFilterReset] = useState(0);
   const [advancedFilters, setAdvancedFilters] = useState(false);
@@ -97,7 +98,7 @@ export default function AdminProductsPage() {
     const controller = new AbortController();
     setLoading(true);
     // [Khang] QUẢN LÝ SẢN PHẨM - tải danh sách có PHÂN TRANG + LỌC (GET /products/paged, chỉ ADMIN/STAFF)
-    productService.getProductsPage({ ...applied, page, pageSize: PRODUCTS_PER_PAGE }, controller.signal)
+    productService.getProductsPage({ ...applied, page, pageSize: pageSize }, controller.signal)
       .then(r => {
         if (controller.signal.aborted) return;
         if (r.data.totalPages > 0 && page >= r.data.totalPages) setPage(r.data.totalPages - 1);
@@ -106,7 +107,7 @@ export default function AdminProductsPage() {
       .catch(e => { if (!controller.signal.aborted) { setResult(null); setNotice({ error: true, text: extractErrorMessage(e, 'Không tải được sản phẩm') }); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [applied, page, reload]);
+  }, [applied, page, pageSize, reload]);
 
   useEffect(() => {
     if (!detailOpen || detailId === null) return;
@@ -147,7 +148,7 @@ export default function AdminProductsPage() {
     try {
       const { data: fresh } = await productService.getProductById(productId);
       setEditing(fresh);
-      setForm({ name: fresh.name, slug: fresh.slug || '', description: fresh.description || '', sizeGuide: formatSizeGuide(fresh.sizeGuide || []), basePrice: String(fresh.basePrice), categoryId: fresh.categoryId, isActive: fresh.isActive !== false });
+      setForm({ name: fresh.name, slug: fresh.slug || '', description: fresh.description || '', basePrice: String(fresh.basePrice), categoryId: fresh.categoryId, isActive: fresh.isActive !== false });
       const rows = fresh.variants?.map(v => ({ ...newVariant(v.price), ...v, packageWeight: v.packageWeight || 200, packageLength: v.packageLength || 20, packageWidth: v.packageWidth || 15, packageHeight: v.packageHeight || 3 })) || [];
       setVariants(rows.length ? rows : [newVariant(fresh.basePrice)]);
       if (target && !rows.some(v => v.id === target.id)) { setVariantTarget(null); setFormError('Biến thể được chọn không còn tồn tại. Vui lòng kiểm tra lại sản phẩm.'); }
@@ -221,7 +222,6 @@ export default function AdminProductsPage() {
         stockQuantity: v.stockQuantity, isActive: v.isActive !== false, packageWeight: v.packageWeight,
         packageLength: v.packageLength, packageWidth: v.packageWidth, packageHeight: v.packageHeight }));
       const payload = { ...form, name: form.name.trim(), basePrice: Number(form.basePrice),
-        sizeGuide: parseSizeGuide(form.sizeGuide, variants.map(variant => variant.size)),
         slug: form.slug.trim() || form.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
           .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') };
       // [Khang] LƯU SẢN PHẨM - đang sửa => PUT /products/{id}, thêm mới => POST /products
@@ -254,8 +254,6 @@ export default function AdminProductsPage() {
 
   const activeFilterCount = Object.entries(applied).filter(([key, value]) => key !== 'sort' && value !== undefined && value !== '').length;
   const resetFilters = () => { setFilters(emptyFilters); setFilterReset(n => n + 1); setApplied({}); setPage(0); setNotice({ error: false, text: '' }); };
-  const firstItem = result?.totalElements ? page * PRODUCTS_PER_PAGE + 1 : 0;
-  const lastItem = Math.min((page + 1) * PRODUCTS_PER_PAGE, result?.totalElements ?? 0);
 
   return <div className={ui.page}>
     <div className="container py-8 sm:py-10">
@@ -291,6 +289,10 @@ export default function AdminProductsPage() {
           <Select id="admin-product-status" label="Trạng thái" value={filters.isActive} onChange={e => setFilters({ ...filters, isActive: e.target.value })}
             options={[{ value: '', label: 'Tất cả trạng thái' }, { value: 'true', label: 'Đang bán' }, { value: 'false', label: 'Đang ẩn' }]} />
           <button type="button" className={`${ui.filterToggle} ${advancedFilters ? ui.filterToggleActive : ''}`} aria-expanded={advancedFilters} aria-controls="advanced-product-filters" onClick={() => setAdvancedFilters(v => !v)}><SlidersHorizontal size={16} /><span>Lọc nâng cao</span><ChevronDown size={14} /></button>
+          <div className={ui.filterActions}>
+            <button type="button" className={ui.resetButton} onClick={resetFilters}><X size={14} />Xóa bộ lọc</button>
+            <Button type="submit" size="sm" icon={Search}>Tìm kiếm</Button>
+          </div>
         </div>
         {advancedFilters && <div id="advanced-product-filters" className={ui.advancedFilters}>
           <MoneyInput key={`min-${filterReset}`} id="admin-min-price" label="Giá gốc từ" value={filters.minPrice} onValueChange={minPrice => setFilters({ ...filters, minPrice })} />
@@ -302,10 +304,7 @@ export default function AdminProductsPage() {
           <Select label="Sắp xếp" value={filters.sort} onChange={e => setFilters({ ...filters, sort: e.target.value })}
             options={[{ value: 'newest', label: 'Mới nhất' }, { value: 'name', label: 'Tên A–Z' }, { value: 'price-asc', label: 'Giá thấp đến cao' }, { value: 'price-desc', label: 'Giá cao đến thấp' }]} />
         </div>}
-        <div className={ui.filterFooter}>
-          <span>{activeFilterCount ? <><strong>{activeFilterCount}</strong> bộ lọc đang áp dụng</> : 'Hiển thị tất cả sản phẩm trong cửa hàng'}</span>
-          <div><button type="button" className={ui.resetButton} onClick={resetFilters}><X size={14} />Xóa bộ lọc</button><Button type="submit" size="sm" icon={Search}>Tìm kiếm</Button></div>
-        </div>
+        {activeFilterCount > 0 && <p className={ui.activeFilters}><strong>{activeFilterCount}</strong> bộ lọc đang áp dụng</p>}
       </form>
       {notice.text && <p role="status" className={notice.error ? ui.alertError : ui.alertSuccess}>{notice.text}</p>}
       <div className={ui.tableWrap} aria-busy={loading}>
@@ -333,12 +332,7 @@ export default function AdminProductsPage() {
             </tr>; })}
         </tbody></table>
       </div>
-      <div className={ui.pagination}>
-        <div className={ui.resultRange}>Hiển thị <strong>{firstItem}–{lastItem}</strong> trong <strong>{result?.totalElements ?? 0}</strong> sản phẩm</div>
-        <div className={ui.pageControls}>
-          <div className={ui.pageButtons}><button type="button" aria-label="Trang trước" disabled={loading || page === 0} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></button><span>{page + 1} <small>/ {Math.max(1, result?.totalPages ?? 0)}</small></span><button type="button" aria-label="Trang sau" disabled={loading || page + 1 >= (result?.totalPages ?? 0)} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></button></div>
-        </div>
-      </div>
+      <ManagementPagination currentPage={page + 1} totalPages={result?.totalPages ?? 0} totalElements={result?.totalElements ?? 0} pageSize={pageSize} loading={loading} itemLabel="sản phẩm" onPageChange={value => setPage(value - 1)} onPageSizeChange={value => { setPage(0); setPageSize(value); }} />
     </section>
 
     <Modal isOpen={detailOpen} onClose={() => setDetailOpen(false)} title="Chi tiết sản phẩm" maxWidth="900px" className={editorStyles.dialog}>
@@ -367,10 +361,6 @@ export default function AdminProductsPage() {
         <Select label="Danh mục" value={form.categoryId} onChange={e => setForm({ ...form, categoryId: Number(e.target.value) })}
           options={[{ value: 0, label: 'Chọn danh mục' }, ...categories.filter(c => c.isActive || c.id === form.categoryId).map(c => ({ value: c.id, label: c.name }))]} />
         <Input className={editorStyles.fullWidth} label="Mô tả" multiline rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
-        <Input className={editorStyles.fullWidth} label="Bảng size riêng (tuỳ chọn)" multiline rows={3}
-          helperText="Mỗi dòng gồm size | chiều cao (cm) | cân nặng (kg). Có thể để trống một khoảng đo."
-          placeholder="M | 168-174 | 62-68" value={form.sizeGuide}
-          onChange={e => setForm({ ...form, sizeGuide: e.target.value })} />
         </div><div className={editorStyles.visibility}><Checkbox label="Hiển thị trên cửa hàng" checked={form.isActive} onChange={e => setForm({ ...form, isActive: e.target.checked })} /><span>Tắt để ẩn sản phẩm khỏi danh sách mua sắm.</span></div></section>
         <>
           <section className={editorStyles.section}>

@@ -10,6 +10,15 @@ export interface StockAlertPage {
 }
 export interface StatisticsOptions { topLimit?: number; from?: string; to?: string; }
 
+interface ProductSalesRank {
+  productId: number;
+  productName: string;
+  units: number;
+  previousUnits: number;
+  currentRank?: number | null;
+  previousRank?: number | null;
+}
+
 export interface ProductStatistics {
   totalProducts: number;
   activeProducts: number;
@@ -28,7 +37,8 @@ export interface ProductStatistics {
     deliveredUnits: number; previousDeliveredUnits: number;
     activeVariants: number; hiddenStock: number; productsMissingImages: number; productsWithoutVariants: number;
     topLimit: number; customRange: boolean; fromDate: string | null; toDate: string | null;
-    bestSellers: { productId: number; productName: string; units: number; previousUnits: number }[];
+    bestSellers: ProductSalesRank[];
+    previousBestSellers?: ProductSalesRank[];
   };
 }
 

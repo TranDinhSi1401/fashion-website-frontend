@@ -1,3 +1,4 @@
+import actionStyles from './AdminProductsPage.module.css';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import {
@@ -20,7 +21,8 @@ import AdminNav from '../components/admin/AdminNav';
 import PromotionFormModal from '../components/admin/PromotionFormModal';
 import ProductPickerModal from '../components/admin/ProductPickerModal';
 import VoucherManagementTab from '../components/admin/VoucherManagementTab';
-import { Badge, Button, Input, Modal, Pagination, Select } from '../components/ui';
+import { Badge, Button, Input, Modal, Select } from '../components/ui';
+import ManagementPagination from '../components/admin/ManagementPagination';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
 import { promotionService } from '../services/promotionService';
@@ -304,8 +306,6 @@ export default function AdminPromotionsPage() {
     }
   };
 
-  const startIndex = totalElements === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endIndex = Math.min(currentPage * pageSize, totalElements);
 
   return (
     <div className="py-8">
@@ -316,39 +316,21 @@ export default function AdminPromotionsPage() {
           subtitle="Thiết lập ưu đãi giảm giá cho Hóa đơn, Sản phẩm và các Mã giảm giá Voucher nhập tay khi thanh toán."
         />
 
-        {/* Chọn phân hệ quản lý bằng Dropdown: Khuyến mãi Hóa đơn / Khuyến mãi Sản phẩm / Mã giảm giá (Voucher) */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line-light pb-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-content-secondary">
-              {activeTab === 'ORDER' ? (
-                <FileText size={16} className="text-primary" />
-              ) : activeTab === 'PRODUCT' ? (
-                <Tag size={16} className="text-primary" />
-              ) : (
-                <Ticket size={16} className="text-primary" />
-              )}
-              <span>Phân mục quản lý:</span>
-            </div>
-            <div className="w-72">
-              <Select
-                value={activeTab}
-                onChange={(e) => setActiveTab(e.target.value as OfferType | 'VOUCHER')}
-                options={[
-                  { value: 'ORDER', label: 'Khuyến Mãi Hóa Đơn' },
-                  { value: 'PRODUCT', label: 'Khuyến Mãi Sản Phẩm' },
-                  { value: 'VOUCHER', label: 'Mã Giảm Giá (Voucher)' },
-                ]}
-              />
-            </div>
-          </div>
-
-          <p className="text-xs text-content-muted">
-            {activeTab === 'ORDER'
-              ? 'Ưu đãi tự động giảm trực tiếp trên tổng giá trị hóa đơn đủ điều kiện.'
-              : activeTab === 'PRODUCT'
-                ? 'Ưu đãi giảm giá trực tiếp trên từng sản phẩm hoặc biến thể (Màu/Size).'
-                : 'Mã giảm giá (Code) để khách hàng lưu ví hoặc nhập khi thanh toán.'}
-          </p>
+        <div className="w-full border-b border-line-light bg-surface-body mb-6">
+          <nav className="flex space-x-2 overflow-x-auto py-1" aria-label="Phân mục quản lý khuyến mãi">
+            {([
+              { value: 'ORDER', label: 'Khuyến mãi hóa đơn', icon: FileText },
+              { value: 'PRODUCT', label: 'Khuyến mãi sản phẩm', icon: Tag },
+              { value: 'VOUCHER', label: 'Mã giảm giá', icon: Ticket },
+            ] as const).map(({ value, label, icon: Icon }) => (
+              <button key={value} type="button" aria-current={activeTab === value ? "page" : undefined}
+                onClick={() => setActiveTab(value)}
+                className={'group inline-flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-medium transition-colors border-b-2 -mb-px ' + (activeTab === value ? 'border-primary text-content-primary font-semibold' : 'border-transparent text-content-secondary hover:text-content-primary hover:border-line')}>
+                <Icon size={16} className={activeTab === value ? 'text-content-primary' : 'text-content-muted'} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
         </div>
 
         {activeTab === 'VOUCHER' ? (
@@ -457,33 +439,6 @@ export default function AdminPromotionsPage() {
           </div>
         )}
 
-        {/* Thanh thông tin tổng số bản ghi & Chọn số dòng/trang */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3 text-xs text-content-secondary">
-          <div>
-            Hiển thị{' '}
-            <strong className="text-content-primary">
-              {startIndex} – {endIndex}
-            </strong>{' '}
-            trên tổng số <strong className="text-content-primary">{totalElements}</strong> chương
-            trình khuyến mãi
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span>Số dòng / trang:</span>
-            <div className="w-28">
-              <Select
-                value={String(pageSize)}
-                onChange={(e) => setPageSize(Number(e.target.value))}
-                options={[
-                  { value: '5', label: '5 dòng' },
-                  { value: '10', label: '10 dòng' },
-                  { value: '20', label: '20 dòng' },
-                  { value: '50', label: '50 dòng' },
-                ]}
-              />
-            </div>
-          </div>
-        </div>
 
         {/* Bảng danh sách khuyến mãi */}
         <div className="overflow-x-auto border border-line-light bg-surface-body min-h-[380px]">
@@ -626,23 +581,9 @@ export default function AdminPromotionsPage() {
 
                       <td className="p-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            icon={Edit2}
-                            onClick={() => handleOpenEditModal(offer)}
-                          >
-                            Sửa
-                          </Button>
+                          <button type="button" className={actionStyles.iconAction} title="Sửa chương trình" aria-label="Sửa chương trình" onClick={() => handleOpenEditModal(offer)}><Edit2 size={16} aria-hidden="true" /></button>
                           {(isAdmin || isStaff) && (
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              icon={Trash2}
-                              onClick={() => setConfirmDeleteOffer(offer)}
-                            >
-                              Xóa
-                            </Button>
+                            <button type="button" className={actionStyles.iconAction} title="Xóa chương trình" aria-label="Xóa chương trình" onClick={() => setConfirmDeleteOffer(offer)}><Trash2 size={16} aria-hidden="true" /></button>
                           )}
                         </div>
                       </td>
@@ -655,10 +596,11 @@ export default function AdminPromotionsPage() {
         </div>
 
         {/* Phân trang chuẩn UI Design System */}
-        <div className="min-h-[50px] mt-4">
-          <Pagination
-            currentPage={currentPage}
+        <div className="mt-4">
+          <ManagementPagination totalElements={totalElements} pageSize={pageSize} itemLabel="chương trình khuyến mãi" onPageSizeChange={size => { setCurrentPage(1); setPageSize(size); }}
+          currentPage={currentPage}
             totalPages={totalPages}
+            loading={isLoading}
             onPageChange={(page) => setCurrentPage(page)}
           />
         </div>

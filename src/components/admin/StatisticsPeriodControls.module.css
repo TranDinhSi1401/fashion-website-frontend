@@ -1,0 +1,28 @@
+.periods { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+
+.rangeForm {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  grid-template-columns: 190px 190px auto;
+  align-items: end;
+  gap: 12px;
+  max-width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-dropdown);
+}
+
+.rangeForm input { min-width: 0; }
+.rangeForm > button { min-height: var(--input-height); }
+.filterError { grid-column: 1 / -1; color: var(--status-error); font-size: var(--fs-xs); margin: 0; }
+
+@media (max-width: 640px) {
+  .periods { gap: 6px; }
+  .periods button { padding-inline: 12px; }
+  .rangeForm { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rangeForm > button { grid-column: 1 / -1; justify-self: end; }
+}
