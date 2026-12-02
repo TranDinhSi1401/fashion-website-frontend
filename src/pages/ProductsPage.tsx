@@ -17,6 +17,7 @@ import {
   resolveCategories,
 } from '../utils/catalog';
 import { GROUP_LABELS, groupCategoryIds, isCatalogGroup } from '../utils/categoryNavigation';
+import { sortSizes } from '../utils/sizeGuide';
 import MoneyInput from '../components/ui/MoneyInput';
 import { formatMoneyInput } from '../utils/moneyInput';
 import Breadcrumb from '../components/layout/Breadcrumb';
@@ -344,7 +345,9 @@ export default function ProductsPage() {
   const variants = catalog
     .flatMap((product) => product.variants || [])
     .filter((variant) => variant.isActive && variant.stockQuantity > 0);
-  const sizes = [...new Set(variants.map((variant) => normalizeSize(variant.size)).filter(Boolean))].sort();
+  const sizes = sortSizes([
+    ...new Set(variants.map((variant) => normalizeSize(variant.size)).filter(Boolean)),
+  ]);
   const colors = [
     ...new Set(variants.map((variant) => variant.color.trim()).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b, 'vi'));
@@ -407,7 +410,7 @@ export default function ProductsPage() {
   const filterChoices = [
     { key: 'audience', label: 'Đối tượng', values: audiences.map(value => ({ value, label: value })), selected: selection.audiences },
     { key: 'type', label: 'Loại sản phẩm', values: types.map(([value, label]) => ({ value, label })), selected: selection.types },
-    { key: 'size', label: 'Kích cỡ', values: [...new Set([...sizes, ...selection.sizes])].map(value => ({ value, label: value })), selected: selection.sizes },
+    { key: 'size', label: 'Kích cỡ', values: sortSizes([...new Set([...sizes, ...selection.sizes])]).map(value => ({ value, label: value })), selected: selection.sizes },
     { key: 'color', label: 'Màu sắc', values: visibleColors.map(value => ({ value, label: value })), selected: selection.colors },
   ];
 
