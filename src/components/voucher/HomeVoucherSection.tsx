@@ -201,18 +201,18 @@ export default function HomeVoucherSection() {
   return (
     <section
       id="home-voucher-section"
-      className="border-b border-line bg-gradient-to-b from-surface to-surface-body py-5 sm:py-6 shadow-xs"
+      className="overflow-x-clip border-b border-line bg-gradient-to-b from-surface to-surface-body py-5 sm:py-6 shadow-xs"
     >
       <div className="mx-auto max-w-container px-3.5 sm:px-6">
-        {/* Thanh Header nổi bật trên 1 hàng */}
+        {/* Thanh Header nổi bật */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-2 whitespace-nowrap text-sm sm:text-base font-extrabold uppercase tracking-wider text-content-primary">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:text-base font-extrabold uppercase tracking-wider text-content-primary">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-surface-dark text-accent-gold shadow-xs">
                 <Ticket size={15} />
               </span>
-              <span>Mã Khuyến Mãi &amp; Voucher Độc Quyền</span>
-              <span className="rounded-xs bg-accent-gold px-2 py-0.5 text-[11px] font-extrabold text-black">
+              <span className="leading-snug">Mã Khuyến Mãi &amp; Voucher Độc Quyền</span>
+              <span className="shrink-0 whitespace-nowrap rounded-xs bg-accent-gold px-2 py-0.5 text-[11px] font-extrabold text-black">
                 {vouchers.length} MÃ HOT
               </span>
             </div>
@@ -220,7 +220,7 @@ export default function HomeVoucherSection() {
             {!isAuthenticated && (
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xs border border-accent-gold bg-surface-dark px-3 py-1 text-xs font-bold text-content-inverse shadow-xs transition-colors hover:bg-black"
+                className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xs border border-accent-gold bg-surface-dark px-3 py-1.5 text-xs font-bold text-content-inverse shadow-xs transition-colors hover:bg-black sm:whitespace-nowrap"
               >
                 <Gift size={13} className="text-accent-gold shrink-0" />
                 <span>
@@ -235,7 +235,7 @@ export default function HomeVoucherSection() {
               <button
                 type="button"
                 onClick={() => setSelectedVoucher(welcomeVoucher)}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xs border border-accent-gold bg-surface-dark px-3 py-1 text-xs font-bold text-content-inverse shadow-xs transition-colors hover:bg-black cursor-pointer"
+                className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-xs border border-accent-gold bg-surface-dark px-3 py-1.5 text-xs font-bold text-content-inverse shadow-xs transition-colors hover:bg-black cursor-pointer sm:whitespace-nowrap"
               >
                 <Gift size={13} className="text-accent-gold shrink-0" />
                 <span>
