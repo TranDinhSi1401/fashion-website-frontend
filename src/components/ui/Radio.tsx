@@ -1,9 +1,9 @@
-import { InputHTMLAttributes, forwardRef, useId } from 'react';
+import { InputHTMLAttributes, ReactNode, forwardRef, useId } from 'react';
 import { cn } from '../../utils/cn';
 import styles from './Checkbox.module.css';
 
 export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
-  label?: string;
+  label?: ReactNode;
 }
 
 const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
