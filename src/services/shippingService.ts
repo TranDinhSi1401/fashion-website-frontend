@@ -22,6 +22,7 @@ export interface ShippingOrderPreview {
 interface ShippingOrderPreviewRequest {
   userAddressId: number;
   paymentMethodId: number;
+  cartItemIds?: number[];
 }
 
 function getLocations(payload: ShippingLocationsPayload): ShippingLocation[] {

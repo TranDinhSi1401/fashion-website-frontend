@@ -21,7 +21,7 @@ import { formatCurrencyVND } from '../utils/format';
 import { specialOfferService, SpecialOfferResponse } from '../services/specialOfferService';
 import Breadcrumb from '../components/layout/Breadcrumb';
 import BackButton from '../components/common/BackButton';
-import { Button, Modal, QuantityStepper, Badge } from '../components/ui';
+import { Button, Modal, QuantityStepper, Badge, Checkbox } from '../components/ui';
 import { cn } from '../utils/cn';
 import styles from './CartPage.module.css';
 import CartItemPrice from '../components/cart/CartItemPrice';
@@ -49,7 +49,10 @@ function CartImage({ url, name }: { url?: string | null; name: string }) {
 }
 
 export default function CartPage() {
-  const { cart, loading, busy, error, refresh, updateItem, removeItem, clear } = useCart();
+  const {
+    cart, selectedCart, isItemSelected, toggleItem, setAllSelected,
+    loading, busy, error, refresh, updateItem, removeItem, clear,
+  } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
   const [actionError, setActionError] = useState('');
@@ -95,8 +98,17 @@ export default function CartPage() {
   // Kiểm tra giỏ hàng có sản phẩm không hợp lệ
   const hasInvalidItems = useMemo(() => {
     if (!cart || cart.items.length === 0) return false;
-    return cart.items.some((item) => !item.available || item.quantity > item.stockQuantity);
-  }, [cart]);
+    return cart.items.some(
+      (item) => isItemSelected(item.id) && (!item.available || item.quantity > item.stockQuantity)
+    );
+  }, [cart, isItemSelected]);
+
+  // Chỉ các dòng được tick mới được tính tiền và đưa sang trang thanh toán
+  const selectedCount = selectedCart?.items.length ?? 0;
+  const selectedQuantity = selectedCart?.totalQuantity ?? 0;
+  const selectedPrice = selectedCart?.totalPrice ?? 0;
+  const allSelected = !!cart && cart.items.length > 0 && selectedCount === cart.items.length;
+  const noneSelected = selectedCount === 0;
 
   return (
     <div className={`${styles.page} pb-20 pt-4`}>
@@ -203,6 +215,20 @@ export default function CartPage() {
           <section className="min-w-0 flex flex-col gap-5" aria-label="Sản phẩm trong giỏ hàng">
             {/* Bảng Danh Sách Sản Phẩm */}
             <div className="rounded-none border border-line-light bg-surface-body overflow-hidden shadow-2xs">
+              {/* Chọn tất cả */}
+              <div className="flex items-center justify-between gap-3 border-b border-line-light bg-surface px-4 py-3 sm:px-6">
+                <Checkbox
+                  label={`Chọn tất cả (${cart.items.length})`}
+                  checked={allSelected}
+                  disabled={busy || loading}
+                  onChange={(event) => setAllSelected(event.target.checked)}
+                  className="text-sm font-semibold"
+                />
+                <span className="text-xs text-content-muted">
+                  Đã chọn <strong>{selectedCount}</strong> / {cart.items.length} sản phẩm
+                </span>
+              </div>
+
               {/* Header Bảng Desktop */}
               <div className="hidden md:grid grid-cols-[100px_minmax(0,1fr)_120px_130px_120px_40px] items-center gap-4 bg-surface px-6 py-3.5 border-b border-line-light text-[0.72rem] font-bold uppercase tracking-wider text-content-muted">
                 <span>Hình ảnh</span>
@@ -222,9 +248,18 @@ export default function CartPage() {
                   >
                     <div className="grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[100px_minmax(0,1fr)] md:grid-cols-[100px_minmax(0,1fr)_120px_130px_120px_40px] items-center gap-4 md:gap-4">
                       {/* Cột 1: Hình ảnh */}
-                      <Link to={`/products/${item.productId}`} className="group relative">
-                        <CartImage url={item.imageUrl} name={item.productName} />
-                      </Link>
+                      <div className="relative">
+                        <Checkbox
+                          aria-label={`Chọn ${item.productName} để mua`}
+                          checked={isItemSelected(item.id)}
+                          disabled={busy || loading}
+                          onChange={() => toggleItem(item.id)}
+                          className="absolute left-1 top-1 z-10 rounded-sm bg-surface-body/90 p-0.5"
+                        />
+                        <Link to={`/products/${item.productId}`} className="group relative block">
+                          <CartImage url={item.imageUrl} name={item.productName} />
+                        </Link>
+                      </div>
 
                       {/* Cột 2: Thông tin sản phẩm */}
                       <div className="flex min-w-0 flex-col items-start gap-1.5">
@@ -383,7 +418,7 @@ export default function CartPage() {
                 Tóm Tắt Đơn Hàng
               </h2>
               <span className="text-xs font-semibold text-content-muted">
-                {cart.totalQuantity} món
+                {selectedQuantity} món đã chọn
               </span>
             </div>
 
@@ -391,7 +426,7 @@ export default function CartPage() {
             <div className="space-y-3 text-xs md:text-sm">
               <div className="flex items-center justify-between text-content-secondary">
                 <span>Tạm tính tiền hàng</span>
-                <span className="font-bold text-content-primary">{formatCurrencyVND(cart.totalPrice)}</span>
+                <span className="font-bold text-content-primary">{formatCurrencyVND(selectedPrice)}</span>
               </div>
 
               <div className="flex items-center justify-between text-content-secondary">
@@ -425,7 +460,7 @@ export default function CartPage() {
               {showVouchers && availableOffers.length > 0 && (
                 <div className="mt-3 space-y-2 border-t border-line-light pt-3 max-h-48 overflow-y-auto">
                   {availableOffers.map((offer) => {
-                    const isEligible = cart.totalPrice >= (offer.minOrderAmount ?? 0);
+                    const isEligible = selectedPrice >= (offer.minOrderAmount ?? 0);
                     return (
                       <div
                         key={offer.id}
@@ -469,7 +504,7 @@ export default function CartPage() {
                 </div>
                 <div className="text-right">
                   <div className="text-xl sm:text-2xl font-black text-content-primary">
-                    {formatCurrencyVND(cart.totalPrice)}
+                    {formatCurrencyVND(selectedPrice)}
                   </div>
                 </div>
               </div>
@@ -479,8 +514,14 @@ export default function CartPage() {
             {hasInvalidItems && (
               <div className="rounded-none border border-red-200 bg-red-50 p-2.5 text-xs text-red-800">
                 <AlertCircle size={14} className="inline mr-1 text-red-600" />
-                Một số sản phẩm trong giỏ không còn đủ hàng hoặc đã hết. Vui lòng điều chỉnh trước khi thanh toán.
+                Một số sản phẩm đã chọn không còn đủ hàng hoặc đã hết. Vui lòng điều chỉnh trước khi thanh toán.
               </div>
+            )}
+
+            {noneSelected && (
+              <p className="text-xs text-content-muted">
+                Hãy tick chọn ít nhất một sản phẩm để thanh toán.
+              </p>
             )}
 
             {/* Nút Thanh Toán CTA */}
@@ -488,7 +529,7 @@ export default function CartPage() {
               <Button
                 variant="primary"
                 size="lg"
-                disabled={busy || loading || hasInvalidItems}
+                disabled={busy || loading || hasInvalidItems || noneSelected}
                 icon={ArrowRight}
                 className="w-full h-12 text-sm font-bold uppercase tracking-wider justify-center shadow-md hover:shadow-lg transition-all"
               >
@@ -522,19 +563,19 @@ export default function CartPage() {
             <div>
               <div className="text-[11px] text-content-muted uppercase font-bold">Tổng thanh toán</div>
               <div className="text-base font-black text-content-primary">
-                {formatCurrencyVND(cart.totalPrice)}
+                {formatCurrencyVND(selectedPrice)}
               </div>
             </div>
 
             <Button
               variant="primary"
               size="md"
-              disabled={busy || loading || hasInvalidItems}
+              disabled={busy || loading || hasInvalidItems || noneSelected}
               icon={ArrowRight}
               onClick={() => navigate('/checkout')}
               className="px-6 font-bold uppercase text-xs"
             >
-              Thanh Toán ({cart.totalQuantity})
+              Thanh Toán ({selectedQuantity})
             </Button>
           </div>
         </div>
