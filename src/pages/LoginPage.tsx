@@ -72,8 +72,30 @@ export default function LoginPage() {
     };
   }, [isGoogleConfirmOpen, isLoading, handleCloseGoogleConfirm]);
 
-  const redirectPath =
-    (location.state as { from?: { pathname?: string } })?.from?.pathname || "/";
+  const rawRedirectPath =
+    (location.state as { from?: { pathname?: string; search?: string } })?.from;
+
+  const navigateAfterLogin = (role?: string) => {
+    const normalizedRole = (role || '').toUpperCase();
+    const isAdminOrStaff = ['ADMIN', 'STAFF', 'ROLE_ADMIN', 'ROLE_STAFF'].includes(normalizedRole);
+    const fromPath = rawRedirectPath?.pathname
+      ? `${rawRedirectPath.pathname}${rawRedirectPath.search || ''}`
+      : '';
+
+    if (isAdminOrStaff) {
+      const target = fromPath.startsWith('/admin') ? fromPath : '/admin/dashboard';
+      navigate(target, { replace: true });
+      return;
+    }
+
+    const isInvalidCustomerTarget =
+      !fromPath ||
+      fromPath === '/admin' ||
+      fromPath.startsWith('/admin/') ||
+      fromPath === '/login' ||
+      fromPath === '/register';
+    navigate(isInvalidCustomerTarget ? '/' : fromPath, { replace: true });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,11 +131,7 @@ export default function LoginPage() {
       const res = await login(trimmedUsername, password, rememberMe);
       setSuccessMessage("Đăng nhập thành công! Đang chuyển hướng...");
       setTimeout(() => {
-        if (['ADMIN', 'STAFF', 'ROLE_ADMIN', 'ROLE_STAFF'].includes(res?.user?.role || '')) {
-          navigate('/admin/dashboard', { replace: true });
-        } else {
-          navigate(redirectPath);
-        }
+        navigateAfterLogin(res?.user?.role);
       }, 600);
     } catch (err) {
       setErrorMessage(
@@ -168,11 +186,7 @@ export default function LoginPage() {
       setSelectedGoogleAccount(null);
       setSuccessMessage("Đăng nhập Google thành công! Đang chuyển hướng...");
       setTimeout(() => {
-        if (['ADMIN', 'STAFF', 'ROLE_ADMIN', 'ROLE_STAFF'].includes(res?.user?.role || '')) {
-          navigate('/admin/dashboard', { replace: true });
-        } else {
-          navigate(redirectPath);
-        }
+        navigateAfterLogin(res?.user?.role);
       }, 600);
     } catch (err) {
       setIsGoogleConfirmOpen(false);
