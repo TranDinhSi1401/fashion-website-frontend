@@ -289,7 +289,7 @@ export default function HomePage() {
     .slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-surface-body text-content-primary">
+    <div className="min-h-screen overflow-x-clip bg-surface-body text-content-primary">
       {/* 1. HERO CAROUSEL */}
       <section className={styles.heroSection}>
         {HERO_SLIDES.map((slide, index) => {
