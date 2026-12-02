@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import {
   Plus,
   Edit2,
@@ -147,6 +148,10 @@ export default function AdminUsersPage() {
     }, 350);
     return () => clearTimeout(timer);
   }, [searchTerm, roleFilter, genderFilter, statusFilter, sortBy]);
+
+  useRealtimeRefresh('/topic/admin/users', () => {
+    void fetchUsers(currentPage, pageSize);
+  });
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 0 || newPage >= totalPages || newPage === currentPage) return;

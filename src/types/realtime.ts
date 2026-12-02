@@ -41,3 +41,10 @@ export interface StockUpdateResponse {
 export interface WsErrorResponse {
   message: string;
 }
+
+export interface DomainChangedEvent {
+  domain: 'ORDER' | 'USER' | 'PRODUCT' | 'PROMOTION' | string;
+  action: 'CREATED' | 'UPDATED' | 'DELETED' | 'STATUS_CHANGED' | string;
+  entityId: number | null;
+  occurredAt: string;
+}
