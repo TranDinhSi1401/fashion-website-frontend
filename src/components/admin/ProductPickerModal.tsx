@@ -128,6 +128,7 @@ export default function ProductPickerModal({
         }
 
         if (!controller.signal.aborted) {
+          fetchedDetailIdsRef.current.clear();
           setAllProducts(items);
           setCurrentPage(1);
         }
