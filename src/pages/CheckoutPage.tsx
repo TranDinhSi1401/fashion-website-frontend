@@ -892,7 +892,18 @@ export default function CheckoutPage() {
                   id={`payment-method-${paymentMethod.id}`}
                   name="paymentMethod"
                   value={paymentMethod.id}
-                  label={paymentMethod.name}
+                  label={
+                    <span className="inline-flex items-center gap-2">
+                      {paymentMethod.iconUrl && (
+                        <img
+                          src={paymentMethod.iconUrl}
+                          alt=""
+                          className="h-8 w-8 shrink-0 object-contain"
+                        />
+                      )}
+                      <span>{paymentMethod.name}</span>
+                    </span>
+                  }
                   checked={selectedPaymentMethodId === paymentMethod.id}
                   onChange={() => {
                     selectedPaymentMethodIdRef.current = paymentMethod.id;
