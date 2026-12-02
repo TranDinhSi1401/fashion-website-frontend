@@ -23,7 +23,7 @@ export interface QuickBuyModalProps {
 export default function QuickBuyModal({ isOpen, onClose, product }: QuickBuyModalProps) {
   const navigate = useNavigate();
   const { isAuthenticated, isCustomer } = useAuth();
-  const { addItem, cart } = useCart();
+  const { addItem, cart, selectOnly } = useCart();
 
   const [detailedProduct, setDetailedProduct] = useState<ProductResponse | null>(null);
   const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
@@ -181,7 +181,10 @@ export default function QuickBuyModal({ isOpen, onClose, product }: QuickBuyModa
     setBuyingNow(true);
     setErrorMsg('');
     try {
-      await addItem(selectedVariant.id, chosenQuantity);
+      const updatedCart = await addItem(selectedVariant.id, chosenQuantity);
+      // Mua ngay chỉ thanh toán món vừa chọn, không kéo theo các món khác trong giỏ
+      const boughtItem = updatedCart.items.find((item) => item.variantId === selectedVariant.id);
+      if (boughtItem) selectOnly([boughtItem.id], updatedCart.items);
       onClose();
       navigate('/checkout');
     } catch (err) {
