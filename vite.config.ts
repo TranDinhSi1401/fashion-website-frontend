@@ -1,23 +1,25 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    allowedHosts: true, // Cho phép các domain ngrok truy cập
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8081',
-        changeOrigin: true,
-        ws: true, // Hỗ trợ proxy WebSocket cho /api/v1/ws
-      },
-      '/ws': {
-        target: 'http://localhost:8081',
-        changeOrigin: true,
-        ws: true,
-        rewrite: (path) => path.replace(/^\/ws/, '/api/v1/ws'),
+export default defineConfig(({ mode }) => {
+  const { VITE_DEV_PROXY_TARGET = 'http://localhost:8081' } = loadEnv(mode, process.cwd(), 'VITE_DEV_');
+  return {
+    plugins: [react()],
+    server: {
+      allowedHosts: true,
+      proxy: {
+        '/api': {
+          target: VITE_DEV_PROXY_TARGET,
+          changeOrigin: true,
+          ws: true,
+        },
+        '/ws': {
+          target: VITE_DEV_PROXY_TARGET,
+          changeOrigin: true,
+          ws: true,
+          rewrite: path => path.replace(/^\/ws/, '/api/v1/ws'),
+        },
       },
     },
-  },
+  };
 });
