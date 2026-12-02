@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import { Link } from 'react-router-dom';
 import { CalendarDays, RefreshCw, ShoppingCart, CircleDollarSign, RotateCcw, Package, PackageCheck, Clock3, Ban, ChevronRight, CheckCircle2, ArrowUp, ArrowDown, Minus, AlertTriangle } from 'lucide-react';
 import AdminNav from '../components/admin/AdminNav';
@@ -138,6 +139,17 @@ export default function AdminDashboardPage({ dashboard = false }: { dashboard?: 
   const [error, setError] = useState('');
   const [rangeError, setRangeError] = useState('');
   const [reload, setReload] = useState(0);
+
+  useRealtimeRefresh(
+    [
+      '/topic/admin/orders',
+      '/topic/admin/users',
+      '/topic/catalog/products',
+      '/topic/catalog/promotions',
+      '/topic/admin/returns',
+    ],
+    useCallback(() => setReload((r) => r + 1), [])
+  );
   const comparisonRange = useMemo(
     () => (dashboard ? previousMonthToDateRange(appliedRange) : null),
     [dashboard, appliedRange]

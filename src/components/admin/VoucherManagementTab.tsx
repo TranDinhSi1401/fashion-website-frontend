@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useRealtimeRefresh } from '../../ws/useRealtimeRefresh';
 import {
   AlertTriangle,
   Calendar,
@@ -116,6 +117,10 @@ export default function VoucherManagementTab() {
   useEffect(() => {
     void fetchVouchers();
   }, [fetchVouchers]);
+
+  useRealtimeRefresh('/topic/catalog/promotions', () => {
+    void fetchVouchers();
+  });
 
   const handleToggleStatus = async (v: VoucherResponse) => {
     setTogglingVoucherId(v.id);

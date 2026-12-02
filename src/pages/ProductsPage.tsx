@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
@@ -179,6 +180,10 @@ export default function ProductsPage() {
   const [isLoading, setIsLoading] = useState(() => !initialCache);
   const [metadataError, setMetadataError] = useState('');
   const [retry, setRetry] = useState(0);
+  useRealtimeRefresh(
+    ['/topic/catalog/products', '/topic/catalog/promotions'],
+    useCallback(() => setRetry((r) => r + 1), [])
+  );
   const [offerTime, setOfferTime] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setOfferTime(Date.now()), 60_000);

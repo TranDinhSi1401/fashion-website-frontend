@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -91,6 +92,10 @@ export default function CustomerVouchersTab() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useRealtimeRefresh('/topic/catalog/promotions', () => {
+    void loadData();
+  });
 
   const handleClaimByCode = async (e: React.FormEvent) => {
     e.preventDefault();
