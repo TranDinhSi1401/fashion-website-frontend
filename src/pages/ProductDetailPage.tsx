@@ -12,6 +12,7 @@ import { useCart } from '../context/CartContext';
 import Breadcrumb from '../components/layout/Breadcrumb';
 import BackButton from '../components/common/BackButton';
 import ProductPrice from '../components/product/ProductPrice';
+import SizeProfileFields from '../components/product/SizeProfileFields';
 import ProductReviewsSection from '../components/product/ProductReviewsSection';
 import ProductVoucherStrip from '../components/voucher/ProductVoucherStrip';
 import {
@@ -24,6 +25,7 @@ import {
 } from '../components/ui';
 import { extractAllProductImages } from '../utils/format';
 import { normalizeSize } from '../utils/catalog';
+import { emptySizeProfile, matchingSizes } from '../utils/sizeGuide';
 import { availableVariants, findVariant, quantityWithinStock } from '../utils/variants';
 import { trackBehavior } from '../services/behaviorService';
 import { useLiveStock } from '../components/product/useLiveStock';
@@ -60,6 +62,7 @@ export default function ProductDetailPage() {
   const [actionError, setActionError] = useState('');
   const [buyingNow, setBuyingNow] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [sizeProfile, setSizeProfile] = useState(emptySizeProfile);
   const [retry, setRetry] = useState(0);
   const [recommendationResult, setRecommendationResult] = useState<{
     key: string;
@@ -205,6 +208,7 @@ export default function ProductDetailPage() {
           : variant.stockQuantity,
     }));
   const sellable = availableVariants(variants);
+  const chartSizes = matchingSizes(product?.sizeGuide, sizeProfile);
   // [Khang] CHỌN BIẾN THỂ - tìm biến thể theo cặp màu + size khách đang chọn
   const selectedVariant = findVariant(variants, selection.color, selection.size);
   const stock = selectedVariant ? (liveStocks[selectedVariant.id] ?? selectedVariant.stockQuantity ?? 0) : 0;
@@ -462,7 +466,10 @@ export default function ProductDetailPage() {
             </button>
 
             <p className="mb-1 text-[22px] font-bold text-content-primary">
-              <ProductPrice price={selectedVariant?.price ?? product.basePrice} offer={selectedVariant ? selectedVariant.bestOffer : product.bestOffer} />
+              <ProductPrice
+                price={selectedVariant?.price ?? product.basePrice}
+                offer={selectedVariant ? selectedVariant.bestOffer : product.bestOffer}
+              />
             </p>
           </div>
 
@@ -739,10 +746,16 @@ export default function ProductDetailPage() {
         title="Bảng quy đổi kích cỡ"
         size="size-guide"
       >
-        <p className="mb-4 text-sm italic text-content-secondary">
-          Gợi ý: Nếu bạn thích mặc ôm vừa vặn, hãy chọn đúng theo cân nặng; nếu thích thoải mái,
-          hãy tăng 1 size.
-        </p>
+        {product.sizeGuide?.length ? <>
+          <p className="mb-3 text-sm text-content-secondary">Bảng size của {product.name}. Bạn có thể nhập một hoặc hai số đo để đối chiếu.</p>
+          <SizeProfileFields profile={sizeProfile} onChange={setSizeProfile} />
+          <p className="my-3 text-sm text-content-secondary" role="status">
+            {chartSizes.length ? `Size theo bảng: ${chartSizes.join(', ')}.` :
+              (sizeProfile.height || sizeProfile.weight) ? 'Chưa tìm được size khớp số đo đã nhập.' : ''}
+          </p>
+        </> : <p className="mb-4 text-sm italic text-content-secondary">
+          Bảng quy đổi chung để tham khảo. Mẫu này chưa có bảng size riêng.
+        </p>}
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
@@ -750,11 +763,17 @@ export default function ProductDetailPage() {
                 <th className="px-4 py-3">Size</th>
                 <th className="px-4 py-3">Chiều cao</th>
                 <th className="px-4 py-3">Cân nặng</th>
-                <th className="px-4 py-3">Vòng ngực</th>
+                {!product.sizeGuide?.length && <th className="px-4 py-3">Vòng ngực</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line-light">
-              {SIZE_GUIDE_ROWS.map((row) => (
+              {product.sizeGuide?.length ? product.sizeGuide.map(row => (
+                <tr key={row.size} className="text-content-primary">
+                  <td className="px-4 py-3 font-bold">{row.size}</td>
+                  <td className="px-4 py-3">{row.minHeightCm == null ? '—' : `${row.minHeightCm}–${row.maxHeightCm} cm`}</td>
+                  <td className="px-4 py-3">{row.minWeightKg == null ? '—' : `${row.minWeightKg}–${row.maxWeightKg} kg`}</td>
+                </tr>
+              )) : SIZE_GUIDE_ROWS.map((row) => (
                 <tr key={row.size} className="text-content-primary">
                   <td className="px-4 py-3 font-bold">{row.size}</td>
                   <td className="px-4 py-3 text-content-secondary">{row.height}</td>

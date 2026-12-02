@@ -124,13 +124,14 @@ export default function ProductCard({
         </LinkComponent>
 
         {resolvedBadges.length > 0 && (
-          <div className="pointer-events-none absolute left-2 top-2 sm:left-2.5 sm:top-2.5 z-[2] flex flex-col items-start gap-1">
-            {resolvedBadges.map((badge) => badge === 'new' ? (
-              <span key={badge} className={styles.newBadge} aria-label="Sản phẩm mới">
-                <span>NEW</span>
-              </span>
-            ) : (
-              <Badge key={badge} variant={badge} className="text-[10px] sm:text-xs px-1.5 py-0.5 sm:px-2">
+          <div className="pointer-events-none absolute left-2 right-2 top-2 sm:left-2.5 sm:right-2.5 sm:top-2.5 z-[2] flex flex-wrap items-center gap-1">
+            {resolvedBadges.map((badge) => (
+              <Badge
+                key={badge}
+                variant={badge}
+                className={cn(styles.productBadge, badge === 'new' && styles.newBadge)}
+                aria-label={badge === 'new' ? 'Sản phẩm mới' : undefined}
+              >
                 {BADGE_LABEL_MAP[badge]}
               </Badge>
             ))}

@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { ProductResponse, ProductFilters, ProductPage, ProductVariantInput, ProductImageInput } from '../types/product';
 import { Button, Checkbox, Input, Modal, Select } from '../components/ui';
 import MoneyInput from '../components/ui/MoneyInput';
+import { formatSizeGuide, parseSizeGuide } from '../utils/sizeGuide';
 import ProductPrice from '../components/product/ProductPrice';
 import { extractErrorMessage, extractProductImage } from '../utils/format';
 import ui from './AdminProductsPage.module.css';
@@ -22,7 +23,7 @@ const PRODUCTS_PER_PAGE = 10;
 
 type VariantTarget = { id: number; focus: 'stock' | 'status' };
 
-const emptyForm = { name: '', slug: '', description: '', basePrice: '', categoryId: 0, isActive: true };
+const emptyForm = { name: '', slug: '', description: '', sizeGuide: '', basePrice: '', categoryId: 0, isActive: true };
 const emptyFilters = { keyword: '', categoryId: '', minPrice: '', maxPrice: '', color: '', size: '', isActive: '', inStock: '', sort: 'newest' };
 
 export default function AdminProductsPage() {
@@ -146,7 +147,7 @@ export default function AdminProductsPage() {
     try {
       const { data: fresh } = await productService.getProductById(productId);
       setEditing(fresh);
-      setForm({ name: fresh.name, slug: fresh.slug || '', description: fresh.description || '', basePrice: String(fresh.basePrice), categoryId: fresh.categoryId, isActive: fresh.isActive !== false });
+      setForm({ name: fresh.name, slug: fresh.slug || '', description: fresh.description || '', sizeGuide: formatSizeGuide(fresh.sizeGuide || []), basePrice: String(fresh.basePrice), categoryId: fresh.categoryId, isActive: fresh.isActive !== false });
       const rows = fresh.variants?.map(v => ({ ...newVariant(v.price), ...v, packageWeight: v.packageWeight || 200, packageLength: v.packageLength || 20, packageWidth: v.packageWidth || 15, packageHeight: v.packageHeight || 3 })) || [];
       setVariants(rows.length ? rows : [newVariant(fresh.basePrice)]);
       if (target && !rows.some(v => v.id === target.id)) { setVariantTarget(null); setFormError('Biến thể được chọn không còn tồn tại. Vui lòng kiểm tra lại sản phẩm.'); }
@@ -220,6 +221,7 @@ export default function AdminProductsPage() {
         stockQuantity: v.stockQuantity, isActive: v.isActive !== false, packageWeight: v.packageWeight,
         packageLength: v.packageLength, packageWidth: v.packageWidth, packageHeight: v.packageHeight }));
       const payload = { ...form, name: form.name.trim(), basePrice: Number(form.basePrice),
+        sizeGuide: parseSizeGuide(form.sizeGuide, variants.map(variant => variant.size)),
         slug: form.slug.trim() || form.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
           .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') };
       // [Khang] LƯU SẢN PHẨM - đang sửa => PUT /products/{id}, thêm mới => POST /products
@@ -365,6 +367,10 @@ export default function AdminProductsPage() {
         <Select label="Danh mục" value={form.categoryId} onChange={e => setForm({ ...form, categoryId: Number(e.target.value) })}
           options={[{ value: 0, label: 'Chọn danh mục' }, ...categories.filter(c => c.isActive || c.id === form.categoryId).map(c => ({ value: c.id, label: c.name }))]} />
         <Input className={editorStyles.fullWidth} label="Mô tả" multiline rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+        <Input className={editorStyles.fullWidth} label="Bảng size riêng (tuỳ chọn)" multiline rows={3}
+          helperText="Mỗi dòng gồm size | chiều cao (cm) | cân nặng (kg). Có thể để trống một khoảng đo."
+          placeholder="M | 168-174 | 62-68" value={form.sizeGuide}
+          onChange={e => setForm({ ...form, sizeGuide: e.target.value })} />
         </div><div className={editorStyles.visibility}><Checkbox label="Hiển thị trên cửa hàng" checked={form.isActive} onChange={e => setForm({ ...form, isActive: e.target.checked })} /><span>Tắt để ẩn sản phẩm khỏi danh sách mua sắm.</span></div></section>
         <>
           <section className={editorStyles.section}>
