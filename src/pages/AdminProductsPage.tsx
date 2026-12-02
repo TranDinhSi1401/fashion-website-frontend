@@ -28,7 +28,7 @@ const emptyFilters = { keyword: '', categoryId: '', minPrice: '', maxPrice: '', 
 
 export default function AdminProductsPage() {
   const { isAdmin, isStaff } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [result, setResult] = useState<ProductPage | null>(null);
   const [page, setPage] = useState(0);
@@ -347,7 +347,18 @@ export default function AdminProductsPage() {
       </div>}
     </Modal>
 
-    <Modal isOpen={modal} onClose={() => { if (!saving && !uploading && !formLoading) setModal(false); }} title={formLoading ? 'Đang tải sản phẩm' : editing ? 'Sửa thông tin sản phẩm' : 'Thêm sản phẩm mới'} maxWidth="950px" className={editorStyles.dialog}>
+    <Modal isOpen={modal} onClose={() => {
+      if (saving || uploading) return;
+      setFormLoading(false);
+      setModal(false);
+      if (searchParams.has('edit') || searchParams.has('variant') || searchParams.has('focus')) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('edit');
+        next.delete('variant');
+        next.delete('focus');
+        setSearchParams(next, { replace: true });
+      }
+    }} title={formLoading ? 'Đang tải sản phẩm' : editing ? 'Sửa thông tin sản phẩm' : 'Thêm sản phẩm mới'} maxWidth="950px" className={editorStyles.dialog}>
       {formLoading && <p role="status">Đang tải đầy đủ thông tin sản phẩm…</p>}
       <form onSubmit={submit} className={editorStyles.form}><fieldset disabled={saving || uploading || formLoading} className={editorStyles.formContent}>
         {variantTarget && !formLoading && <div role="status" className={editorStyles.targetNotice}><strong>{variantTarget.focus === 'stock' ? 'Bổ sung hàng' : 'Tạm ẩn biến thể'}</strong><span>{variants.find(v => v.id === variantTarget.id)?.color} / {variants.find(v => v.id === variantTarget.id)?.size} · {variantTarget.focus === 'stock' ? 'Nhập tồn kho mới rồi lưu thay đổi.' : 'Bỏ chọn “Biến thể đang bán” rồi lưu thay đổi.'}</span></div>}
