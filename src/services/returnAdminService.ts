@@ -8,6 +8,7 @@ import apiClient from './apiClient';
 import type { ApiResponse } from '../types/api';
 import type {
   AdminReturnSearchParams,
+  RawSpringPage,
   ReturnRequestApproveRequest,
   ReturnRequestContactLogRequest,
   ReturnRequestExtendHandoverRequest,
@@ -23,6 +24,7 @@ import type {
   ReturnRequestRestockRequest,
   SpringPage,
 } from '../types/return';
+import { normalizeSpringPage } from '../utils/returnHelpers';
 
 /**
  * Đối tượng returnAdminService cung cấp các hàm gọi API cho Quản trị viên và Nhân viên kho/CSKH.
@@ -55,11 +57,18 @@ export const returnAdminService = {
       queryParams.isOverdue = true;
     }
 
-    const response = await apiClient.get<ApiResponse<SpringPage<ReturnRequestResponse>>>(
+    const response = await apiClient.get<ApiResponse<RawSpringPage<ReturnRequestResponse>>>(
       '/admin/returns',
       { params: queryParams }
     );
-    return response.data;
+    const body = response.data;
+    if (body?.data) {
+      return {
+        ...body,
+        data: normalizeSpringPage(body.data, queryParams.size),
+      };
+    }
+    return body as ApiResponse<SpringPage<ReturnRequestResponse>>;
   },
 
   /**
@@ -298,13 +307,20 @@ export const returnAdminService = {
     page: number = 0,
     size: number = 10
   ): Promise<ApiResponse<SpringPage<ReturnRequestResponse>>> {
-    const response = await apiClient.get<ApiResponse<SpringPage<ReturnRequestResponse>>>(
+    const response = await apiClient.get<ApiResponse<RawSpringPage<ReturnRequestResponse>>>(
       '/admin/returns/dormant-reviews',
       {
         params: { page, size },
       }
     );
-    return response.data;
+    const body = response.data;
+    if (body?.data) {
+      return {
+        ...body,
+        data: normalizeSpringPage(body.data, size),
+      };
+    }
+    return body as ApiResponse<SpringPage<ReturnRequestResponse>>;
   },
 
   /**

@@ -7,6 +7,7 @@
 import apiClient from './apiClient';
 import type { ApiResponse } from '../types/api';
 import type {
+  RawSpringPage,
   ReturnRequestBankAccountRequest,
   ReturnRequestConfirmPlanRequest,
   ReturnRequestCreationRequest,
@@ -14,6 +15,7 @@ import type {
   ReturnRequestUpdateRequest,
   SpringPage,
 } from '../types/return';
+import { normalizeSpringPage } from '../utils/returnHelpers';
 
 /**
  * Đối tượng returnService cung cấp các hàm gọi API cho khách hàng thao tác với phiếu trả hàng.
@@ -69,13 +71,20 @@ export const returnService = {
     page: number = 0,
     size: number = 10
   ): Promise<ApiResponse<SpringPage<ReturnRequestResponse>>> {
-    const response = await apiClient.get<ApiResponse<SpringPage<ReturnRequestResponse>>>(
+    const response = await apiClient.get<ApiResponse<RawSpringPage<ReturnRequestResponse>>>(
       '/returns/my-requests',
       {
         params: { page, size },
       }
     );
-    return response.data;
+    const body = response.data;
+    if (body?.data) {
+      return {
+        ...body,
+        data: normalizeSpringPage(body.data, size),
+      };
+    }
+    return body as ApiResponse<SpringPage<ReturnRequestResponse>>;
   },
 
   /**

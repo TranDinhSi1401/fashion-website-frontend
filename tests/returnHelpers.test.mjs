@@ -38,6 +38,7 @@ import {
   isSelfDropOffReturn,
   pageToSpring,
   pageFromSpring,
+  normalizeSpringPage,
   normalizeOrderWithItems,
   RETURN_WINDOW_MS,
   MAX_RETURN_IMAGE_SIZE_BYTES,
@@ -446,6 +447,72 @@ describe('Tier 3: Cross-Feature Integration', () => {
     assert.equal(pageFromSpring(0), 1);
     assert.equal(pageFromSpring(1), 2);
     assert.equal(pageFromSpring(4), 5);
+  });
+
+  test('normalizeSpringPage supports both Spring Data VIA_DTO nested page and legacy flat format', () => {
+    // 1. Định dạng Spring Data VIA_DTO: trang đầu (0/3)
+    const viaDtoFirst = normalizeSpringPage({
+      content: [{ id: 1 }, { id: 2 }],
+      page: { size: 10, number: 0, totalElements: 25, totalPages: 3 },
+    });
+    assert.equal(viaDtoFirst.content.length, 2);
+    assert.equal(viaDtoFirst.number, 0);
+    assert.equal(viaDtoFirst.size, 10);
+    assert.equal(viaDtoFirst.totalElements, 25);
+    assert.equal(viaDtoFirst.totalPages, 3);
+    assert.equal(viaDtoFirst.first, true);
+    assert.equal(viaDtoFirst.last, false);
+    assert.deepEqual(viaDtoFirst.page, { size: 10, number: 0, totalElements: 25, totalPages: 3 });
+
+    // 2. Định dạng Spring Data VIA_DTO: trang giữa (1/3)
+    const viaDtoMiddle = normalizeSpringPage({
+      content: [{ id: 11 }],
+      page: { size: 10, number: 1, totalElements: 25, totalPages: 3 },
+    });
+    assert.equal(viaDtoMiddle.first, false);
+    assert.equal(viaDtoMiddle.last, false);
+
+    // 3. Định dạng Spring Data VIA_DTO: trang cuối (2/3)
+    const viaDtoLast = normalizeSpringPage({
+      content: [{ id: 21 }],
+      page: { size: 10, number: 2, totalElements: 25, totalPages: 3 },
+    });
+    assert.equal(viaDtoLast.first, false);
+    assert.equal(viaDtoLast.last, true);
+
+    // 4. Định dạng Spring Page phẳng cũ
+    const legacyFlat = normalizeSpringPage({
+      content: [{ id: 99 }],
+      number: 1,
+      size: 5,
+      totalElements: 12,
+      totalPages: 3,
+      first: false,
+      last: false,
+    });
+    assert.equal(legacyFlat.number, 1);
+    assert.equal(legacyFlat.size, 5);
+    assert.equal(legacyFlat.totalElements, 12);
+    assert.equal(legacyFlat.totalPages, 3);
+    assert.equal(legacyFlat.first, false);
+    assert.equal(legacyFlat.last, false);
+    assert.deepEqual(legacyFlat.page, { size: 5, number: 1, totalElements: 12, totalPages: 3 });
+
+    // 5. Đầu vào null hoặc undefined
+    const emptyNull = normalizeSpringPage(null, 15);
+    assert.deepEqual(emptyNull.content, []);
+    assert.equal(emptyNull.number, 0);
+    assert.equal(emptyNull.size, 15);
+    assert.equal(emptyNull.totalElements, 0);
+    assert.equal(emptyNull.totalPages, 0);
+    assert.equal(emptyNull.first, true);
+    assert.equal(emptyNull.last, true);
+
+    const emptyUndefined = normalizeSpringPage(undefined);
+    assert.deepEqual(emptyUndefined.content, []);
+    assert.equal(emptyUndefined.size, 10);
+    assert.equal(emptyUndefined.totalElements, 0);
+    assert.equal(emptyUndefined.totalPages, 0);
   });
 
   test('Admin RBAC Guardrails and Holiday Default Protection assertions', () => {
