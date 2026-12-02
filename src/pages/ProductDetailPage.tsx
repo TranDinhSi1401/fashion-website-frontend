@@ -12,7 +12,6 @@ import { useCart } from '../context/CartContext';
 import Breadcrumb from '../components/layout/Breadcrumb';
 import BackButton from '../components/common/BackButton';
 import ProductPrice from '../components/product/ProductPrice';
-import SizeProfileFields from '../components/product/SizeProfileFields';
 import ProductReviewsSection from '../components/product/ProductReviewsSection';
 import ProductVoucherStrip from '../components/voucher/ProductVoucherStrip';
 import {
@@ -25,7 +24,7 @@ import {
 } from '../components/ui';
 import { extractAllProductImages } from '../utils/format';
 import { normalizeSize } from '../utils/catalog';
-import { buildProductSizeGuide, emptySizeProfile, matchingSizes, sortSizes } from '../utils/sizeGuide';
+import { buildProductSizeGuide, sortSizes } from '../utils/sizeGuide';
 import { availableVariants, findVariant, quantityWithinStock } from '../utils/variants';
 import { trackBehavior } from '../services/behaviorService';
 import { useLiveStock } from '../components/product/useLiveStock';
@@ -55,7 +54,6 @@ export default function ProductDetailPage() {
   const [actionError, setActionError] = useState('');
   const [buyingNow, setBuyingNow] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const [sizeProfile, setSizeProfile] = useState(emptySizeProfile);
   const [retry, setRetry] = useState(0);
   const [recommendationResult, setRecommendationResult] = useState<{
     key: string;
@@ -209,7 +207,6 @@ export default function ProductDetailPage() {
           : variant.stockQuantity,
     }));
   const sellable = availableVariants(variants);
-  const chartSizes = matchingSizes(product?.sizeGuide, sizeProfile);
   // [Khang] CHỌN BIẾN THỂ - tìm biến thể theo cặp màu + size khách đang chọn
   const selectedVariant = findVariant(variants, selection.color, selection.size);
   const stock = selectedVariant ? (liveStocks[selectedVariant.id] ?? selectedVariant.stockQuantity ?? 0) : 0;
@@ -473,6 +470,7 @@ export default function ProductDetailPage() {
               <ProductPrice
                 price={selectedVariant?.price ?? product.basePrice}
                 offer={selectedVariant ? selectedVariant.bestOffer : product.bestOffer}
+                showOfferDetails
               />
             </p>
           </div>
@@ -547,7 +545,7 @@ export default function ProductDetailPage() {
               <legend className="text-sm font-bold uppercase tracking-wide text-content-primary">
                 Kích cỡ: {selection.size || 'Chưa chọn'}
               </legend>
-              {(Boolean(product.sizeGuide?.length) || Boolean(sizeGuide)) && (
+              {sizeGuide && (
                 <Button
                   variant="ghost"
                   className="italic"
@@ -753,132 +751,69 @@ export default function ProductDetailPage() {
           </section>
         )}
 
-      {(Boolean(product.sizeGuide?.length) || Boolean(sizeGuide)) && (
+      {sizeGuide && (
         <Modal
           isOpen={sizeGuideOpen}
           onClose={() => setSizeGuideOpen(false)}
           title="Bảng quy đổi kích cỡ"
           size="size-guide"
         >
-          {product.sizeGuide?.length ? (
-            <>
-              <p className="mb-3 text-sm text-content-secondary">
-                Bảng size của {product.name}. Bạn có thể nhập một hoặc hai số đo để đối chiếu.
-              </p>
-              <SizeProfileFields profile={sizeProfile} onChange={setSizeProfile} />
-              <p className="my-3 text-sm text-content-secondary" role="status">
-                {chartSizes.length
-                  ? `Size theo bảng: ${chartSizes.join(', ')}.`
-                  : sizeProfile.height || sizeProfile.weight
-                    ? 'Chưa tìm được size khớp số đo đã nhập.'
-                    : ''}
-              </p>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-primary bg-surface text-xs font-bold uppercase tracking-wide text-content-primary">
-                      <th className="px-4 py-3">Size</th>
-                      <th className="px-4 py-3">Chiều cao</th>
-                      <th className="px-4 py-3">Cân nặng</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line-light">
-                    {product.sizeGuide.map((row) => {
-                      const normalizedRowSize = normalizeSize(row.size);
-                      const isCurrentSize = selection.size === normalizedRowSize;
-                      return (
-                        <tr
-                          key={row.size}
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-content-primary">
+            {sizeGuide.subtitle}
+          </p>
+          <p className="mb-4 text-sm italic text-content-secondary">{sizeGuide.hint}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-primary bg-surface text-xs font-bold uppercase tracking-wide text-content-primary">
+                  <th className="px-4 py-3">Size</th>
+                  {sizeGuide.columns.map((column) => (
+                    <th key={column.key} className="px-4 py-3">
+                      {column.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-light">
+                {sizeGuide.rows.map((row) => {
+                  const isCurrentSize = selection.size === row.size;
+                  return (
+                    <tr
+                      key={row.size}
+                      className={cn(
+                        'text-content-primary transition-colors',
+                        isCurrentSize && 'bg-surface'
+                      )}
+                    >
+                      <td className="px-4 py-3 font-bold">
+                        <span className="inline-flex items-center gap-2">
+                          <span>{row.size}</span>
+                          {isCurrentSize && (
+                            <span className="rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content-inverse">
+                              Đang chọn
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                      {sizeGuide.columns.map((column) => (
+                        <td
+                          key={column.key}
                           className={cn(
-                            'text-content-primary transition-colors',
-                            isCurrentSize && 'bg-surface'
+                            'px-4 py-3',
+                            isCurrentSize
+                              ? 'font-medium text-content-primary'
+                              : 'text-content-secondary'
                           )}
                         >
-                          <td className="px-4 py-3 font-bold">
-                            <span className="inline-flex items-center gap-2">
-                              <span>{row.size}</span>
-                              {isCurrentSize && (
-                                <span className="rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content-inverse">
-                                  Đang chọn
-                                </span>
-                              )}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            {row.minHeightCm == null ? '—' : `${row.minHeightCm}–${row.maxHeightCm} cm`}
-                          </td>
-                          <td className="px-4 py-3">
-                            {row.minWeightKg == null ? '—' : `${row.minWeightKg}–${row.maxWeightKg} kg`}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            sizeGuide && (
-              <>
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-content-primary">
-                  {sizeGuide.subtitle}
-                </p>
-                <p className="mb-4 text-sm italic text-content-secondary">{sizeGuide.hint}</p>
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-primary bg-surface text-xs font-bold uppercase tracking-wide text-content-primary">
-                        <th className="px-4 py-3">Size</th>
-                        {sizeGuide.columns.map((column) => (
-                          <th key={column.key} className="px-4 py-3">
-                            {column.label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line-light">
-                      {sizeGuide.rows.map((row) => {
-                        const isCurrentSize = selection.size === row.size;
-                        return (
-                          <tr
-                            key={row.size}
-                            className={cn(
-                              'text-content-primary transition-colors',
-                              isCurrentSize && 'bg-surface'
-                            )}
-                          >
-                            <td className="px-4 py-3 font-bold">
-                              <span className="inline-flex items-center gap-2">
-                                <span>{row.size}</span>
-                                {isCurrentSize && (
-                                  <span className="rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-content-inverse">
-                                    Đang chọn
-                                  </span>
-                                )}
-                              </span>
-                            </td>
-                            {sizeGuide.columns.map((column) => (
-                              <td
-                                key={column.key}
-                                className={cn(
-                                  'px-4 py-3',
-                                  isCurrentSize
-                                    ? 'font-medium text-content-primary'
-                                    : 'text-content-secondary'
-                                )}
-                              >
-                                {row[column.key] || '—'}
-                              </td>
-                            ))}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )
-          )}
+                          {row[column.key] || '—'}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Modal>
       )}
 
