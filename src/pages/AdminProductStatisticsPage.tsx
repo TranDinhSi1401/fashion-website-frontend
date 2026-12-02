@@ -90,24 +90,30 @@ function BestSellersChart({ products, ascending, hasRankings }: {
             ))}
           </div>
         </div>
-        <ul className={styles.chartRows} role="list">
-          {rows.map(({ product, rank, units }) => (
-            <li className={styles.chartRow} key={product.productId}>
-              <div className={styles.chartProductCell}>
-                <span className={styles.chartRank}><span className="sr-only">Hạng </span>{number(rank)}</span>
-                <div className={styles.chartProductInfo}>
-                  <Link className={styles.chartProduct} to={productLink(product.productName)}>{product.productName}</Link>
-                  {hasRankings && <RankMovement product={product} />}
+        <div className={styles.chartBody}>
+          <div className={styles.chartOverlay} aria-hidden="true">
+            <div className={styles.chartOverlayTrack}>
+              <span className={styles.averageMarker} style={{ left: averagePosition }} />
+            </div>
+          </div>
+          <ul className={styles.chartRows} role="list">
+            {rows.map(({ product, rank, units }) => (
+              <li className={styles.chartRow} key={product.productId}>
+                <div className={styles.chartProductCell}>
+                  <span className={styles.chartRank} data-top={rank <= 3 ? rank : undefined}><span className="sr-only">Hạng </span>{number(rank)}</span>
+                  <div className={styles.chartProductInfo}>
+                    <Link className={styles.chartProduct} to={productLink(product.productName)}>{product.productName}</Link>
+                    {hasRankings && <RankMovement product={product} />}
+                  </div>
                 </div>
-              </div>
-              <div className={styles.chartBars} aria-hidden="true">
-                <div className={styles.salesBar} style={{ width: `${units / scaleMax * 100}%` }} />
-                <span className={styles.averageMarker} style={{ left: averagePosition }} />
-              </div>
-              <strong className={styles.chartValue} data-movement={hasRankings ? rankDirection(product) : undefined}>{number(units)}</strong>
-            </li>
-          ))}
-        </ul>
+                <div className={styles.chartBars} aria-hidden="true">
+                  <div className={styles.salesBar} style={{ width: `${units / scaleMax * 100}%` }} />
+                </div>
+                <strong className={styles.chartValue} data-movement={hasRankings ? rankDirection(product) : undefined}>{number(units)}</strong>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </figure>
   );

@@ -228,17 +228,14 @@ export default function AdminReturnHolidaysPage() {
   return (
     <div className="container py-8 max-w-7xl">
       {/* Header trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-line-light pb-3">
         <div>
-          <h1 className="text-2xl font-bold uppercase tracking-wide text-content-primary">
+          <h1 className="m-0 text-lg font-bold leading-tight text-content-primary sm:text-xl">
             Cấu Hình Lịch Nghỉ Lễ SLA
           </h1>
-          <p className="text-sm text-content-secondary mt-1">
-            Quản lý các ngày nghỉ lễ dương lịch được trừ ra khi tính thời hạn xử lý 2 ngày làm việc của cam kết SLA.
-          </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"

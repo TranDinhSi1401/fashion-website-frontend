@@ -380,50 +380,8 @@ export default function AdminDashboardPage({ dashboard = false }: { dashboard?: 
             </section>
           )}
 
-          {isAdmin && <section className={styles.chartPanel} aria-labelledby="revenue-chart-heading">
-            <div className={styles.panelHeading}>
-              <div><h2 id="revenue-chart-heading">Doanh thu hóa đơn và thực nhận</h2><p>{number(revenue?.totalOrders ?? 0)} hóa đơn · Thực nhận {formatCurrencyVND(netRevenue?.netRevenue ?? 0)}</p></div>
-              <div className={styles.chartPeriods} role="group" aria-label="Cách gom nhóm biểu đồ">
-                {([{ value: 'day', label: 'Ngày' }, { value: 'month', label: 'Tháng' }, { value: 'year', label: 'Năm' }] as const).map(option => (
-                  <Button key={option.value} type="button" size="sm" variant={period === option.value ? 'primary' : 'outline'}
-                    aria-pressed={period === option.value} onClick={() => {
-                      if (period !== option.value) { setLoading(true); setError(''); setPeriod(option.value); }
-                    }}>{option.label}</Button>
-                ))}
-              </div>
-            </div>
-            {chart.points.length ? (
-              <div className={styles.chartWrap} ref={setChartElement}>
-                <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-label="Biểu đồ cột tổng giá trị hóa đơn và doanh thu thực nhận theo thời gian">
-                  {chart.axisTicks.map(({ value, y }) => (
-                    <g key={value}>
-                      <line x1={chart.padX} x2={chart.width - chart.padRight} y1={y} y2={y} className={styles.gridLine} />
-                      <text x={chart.padX - 8} y={y + 4} textAnchor="end" className={styles.axisLabel}>
-                        {formatCompactCurrency(value)}
-                      </text>
-                    </g>
-                  ))}
-                  {chart.barGroups.map((group, index) => (
-                    <g key={chart.points[index].label}>
-                      <rect x={group.gross.x} y={group.gross.y} width={chart.barWidth} height={group.gross.height} rx="2" className={styles.grossBar}>
-                        <title>{chart.points[index].label}: Giá trị hóa đơn {formatCurrencyVND(chart.points[index].revenue)} · {chart.points[index].orderCount} đơn</title>
-                      </rect>
-                      <rect x={group.net.x} y={group.net.y} width={chart.barWidth} height={group.net.height} rx="2" className={styles.netBar}>
-                        <title>{chart.points[index].label}: Doanh thu thực nhận {formatCurrencyVND(chart.points[index].netRevenue)}</title>
-                      </rect>
-                      {(chart.points.length <= 8 || index % Math.ceil(chart.points.length / 8) === 0) && <text x={group.center} y={chart.height - 10} textAnchor="middle" className={styles.axisLabel}>{chart.points[index].label}</text>}
-                    </g>
-                  ))}
-                </svg>
-                <div className={styles.chartLegend}><span><i className={styles.grossLegend} />Tổng giá trị hóa đơn</span><span><i className={styles.netLegend} />Doanh thu thực nhận</span></div>
-              </div>
-            ) : <p className={styles.message}>Chưa có dữ liệu doanh thu.</p>}
-          </section>}
-
-          {dashboard && !isAdmin && productStatistics ? (
-            <StockAlertsTable threshold={productStatistics.lowStockThreshold} />
-          ) : (
-            <div className={styles.detailsGrid}>
+          {(() => {
+            const statusPanel = (
               <section className={styles.panel} aria-labelledby="status-heading">
                 <div className={styles.panelHeading}>
                   <div>
@@ -433,7 +391,9 @@ export default function AdminDashboardPage({ dashboard = false }: { dashboard?: 
                 </div>
                 {status && <OrderStatusChart status={status} />}
               </section>
+            );
 
+            const paymentPanel = (
               <section className={styles.panel} aria-labelledby="payment-heading">
                 <div className={styles.panelHeading}>
                   <div>
@@ -460,8 +420,68 @@ export default function AdminDashboardPage({ dashboard = false }: { dashboard?: 
                   </div>
                 </div>
               </section>
-            </div>
-          )}
+            );
+
+            return (
+              <>
+                {isAdmin && (
+                  <div className={styles.chartsRow}>
+                    <section className={styles.chartPanel} aria-labelledby="revenue-chart-heading">
+                      <div className={styles.panelHeading}>
+                        <div><h2 id="revenue-chart-heading">Doanh thu hóa đơn và thực nhận</h2><p>{number(revenue?.totalOrders ?? 0)} hóa đơn · Thực nhận {formatCurrencyVND(netRevenue?.netRevenue ?? 0)}</p></div>
+                        <div className={styles.chartPeriods} role="group" aria-label="Cách gom nhóm biểu đồ">
+                          {([{ value: 'day', label: 'Ngày' }, { value: 'month', label: 'Tháng' }, { value: 'year', label: 'Năm' }] as const).map(option => (
+                            <Button key={option.value} type="button" size="sm" variant={period === option.value ? 'primary' : 'outline'}
+                              aria-pressed={period === option.value} onClick={() => {
+                                if (period !== option.value) { setLoading(true); setError(''); setPeriod(option.value); }
+                              }}>{option.label}</Button>
+                          ))}
+                        </div>
+                      </div>
+                      {chart.points.length ? (
+                        <div className={styles.chartWrap} ref={setChartElement}>
+                          <svg viewBox={`0 0 ${chart.width} ${chart.height}`} role="img" aria-label="Biểu đồ cột tổng giá trị hóa đơn và doanh thu thực nhận theo thời gian">
+                            {chart.axisTicks.map(({ value, y }) => (
+                              <g key={value}>
+                                <line x1={chart.padX} x2={chart.width - chart.padRight} y1={y} y2={y} className={styles.gridLine} />
+                                <text x={chart.padX - 8} y={y + 4} textAnchor="end" className={styles.axisLabel}>
+                                  {formatCompactCurrency(value)}
+                                </text>
+                              </g>
+                            ))}
+                            {chart.barGroups.map((group, index) => (
+                              <g key={chart.points[index].label}>
+                                <rect x={group.gross.x} y={group.gross.y} width={chart.barWidth} height={group.gross.height} rx="2" className={styles.grossBar}>
+                                  <title>{chart.points[index].label}: Giá trị hóa đơn {formatCurrencyVND(chart.points[index].revenue)} · {chart.points[index].orderCount} đơn</title>
+                                </rect>
+                                <rect x={group.net.x} y={group.net.y} width={chart.barWidth} height={group.net.height} rx="2" className={styles.netBar}>
+                                  <title>{chart.points[index].label}: Doanh thu thực nhận {formatCurrencyVND(chart.points[index].netRevenue)}</title>
+                                </rect>
+                                {(chart.points.length <= 8 || index % Math.ceil(chart.points.length / 8) === 0) && <text x={group.center} y={chart.height - 10} textAnchor="middle" className={styles.axisLabel}>{chart.points[index].label}</text>}
+                              </g>
+                            ))}
+                          </svg>
+                          <div className={styles.chartLegend}><span><i className={styles.grossLegend} />Tổng giá trị hóa đơn</span><span><i className={styles.netLegend} />Doanh thu thực nhận</span></div>
+                        </div>
+                      ) : <p className={styles.message}>Chưa có dữ liệu doanh thu.</p>}
+                    </section>
+                    {statusPanel}
+                  </div>
+                )}
+
+                {dashboard && !isAdmin && productStatistics ? (
+                  <StockAlertsTable threshold={productStatistics.lowStockThreshold} />
+                ) : isAdmin ? (
+                  paymentPanel
+                ) : (
+                  <div className={styles.detailsGrid}>
+                    {statusPanel}
+                    {paymentPanel}
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </>
       )}
     </div>

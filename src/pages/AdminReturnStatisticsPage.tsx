@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlarmClock,
+  AlertTriangle,
+  CheckCircle2,
   ClipboardCheck,
+  Clock,
   MessageSquare,
   CircleDollarSign,
   PackageSearch,
@@ -75,6 +78,38 @@ const hoursLabel = (hours?: number | null) => {
 const weekLabel = (label: string) => {
   const match = /^\d{4}-(\d{2})-(\d{2})/.exec(label);
   return match ? `Tuần ${match[2]}/${match[1]}` : label;
+};
+
+const shortPeriodLabel = (label: string, period: ReturnFinancialPeriod) => {
+  if (period === 'week') return weekLabel(label);
+  if (period === 'month') {
+    const match = /^(\d{4})-(\d{2})/.exec(label);
+    return match ? `${match[2]}/${match[1]}` : label;
+  }
+  const match = /^\d{4}-(\d{2})-(\d{2})/.exec(label);
+  return match ? `${match[2]}/${match[1]}` : label;
+};
+
+const compactVnd = (value: number) => {
+  if (value <= 0) return '0';
+  if (value >= 1_000_000_000) {
+    return `${(value / 1_000_000_000).toFixed(1).replace(/\.0$/, '')} tỷ`;
+  }
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')} tr`;
+  }
+  if (value >= 1_000) {
+    return `${Math.round(value / 1_000)}k`;
+  }
+  return `${Math.round(value)}`;
+};
+
+const niceAxisMax = (rawMax: number) => {
+  if (rawMax <= 0) return 100;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
+  const normalized = rawMax / magnitude;
+  const step = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  return step * magnitude;
 };
 
 const REASON_COLORS: Record<ReturnReason, string> = {
@@ -178,6 +213,7 @@ export default function AdminReturnStatisticsPage() {
   const [activePreset, setActivePreset] = useState<number | null>(30);
 
   const [period, setPeriod] = useState<ReturnFinancialPeriod>('day');
+  const [hoveredChartIndex, setHoveredChartIndex] = useState<number | null>(null);
   const [topLimit, setTopLimit] = useState<number>(10);
   const [minReturns, setMinReturns] = useState<number>(2);
   const [reload, setReload] = useState<number>(0);
@@ -245,37 +281,42 @@ export default function AdminReturnStatisticsPage() {
   // Financial Combo Chart computation
   const financialChart = useMemo(() => {
     const points = financial.data?.points ?? [];
-    const width = 840;
-    const height = 300;
-    const padX = 28;
+    const width = 1040;
+    const height = 290;
+    const padLeft = 58;
+    const padRight = 20;
     const padTop = 20;
-    const padBottom = 32;
+    const padBottom = 34;
     const plotHeight = height - padTop - padBottom;
-    const plotWidth = width - padX * 2;
+    const plotWidth = width - padLeft - padRight;
 
-    const maxBar = Math.max(
+    const rawMaxBar = Math.max(
       ...points.map((p) =>
         Math.max(p.refundAmount ?? 0, p.shopSubsidizedShippingFee ?? 0)
       ),
-      1
+      0
     );
-    const maxLine = Math.max(...points.map((p) => p.grossDeliveredRevenue ?? 0), 1);
+    const maxBar = niceAxisMax(rawMaxBar);
+
+    const rawMaxLine = Math.max(...points.map((p) => p.grossDeliveredRevenue ?? 0), 0);
+    const maxLine = niceAxisMax(rawMaxLine);
 
     const slotWidth = points.length > 0 ? plotWidth / points.length : plotWidth;
-    const barWidth = Math.min(16, Math.max(4, (slotWidth - 8) / 2));
+    const barWidth = Math.min(18, Math.max(5, (slotWidth - 8) / 2));
 
     const items = points.map((point, index) => {
-      const centerX = padX + slotWidth * (index + 0.5);
+      const slotX = padLeft + slotWidth * index;
+      const centerX = slotX + slotWidth * 0.5;
       const refundH = ((point.refundAmount ?? 0) / maxBar) * plotHeight;
       const shipH = ((point.shopSubsidizedShippingFee ?? 0) / maxBar) * plotHeight;
       const lineY =
         padTop + plotHeight - ((point.grossDeliveredRevenue ?? 0) / maxLine) * plotHeight;
-      const formattedLabel =
-        period === 'week' ? weekLabel(point.label) : point.label;
+      const formattedLabel = shortPeriodLabel(point.label, period);
 
       return {
         point,
         formattedLabel,
+        slotX,
         centerX,
         refundX: centerX - barWidth - 1,
         refundY: padTop + plotHeight - refundH,
@@ -291,7 +332,32 @@ export default function AdminReturnStatisticsPage() {
       .map((item, idx) => `${idx === 0 ? 'M' : 'L'} ${item.centerX} ${item.lineY}`)
       .join(' ');
 
-    return { items, linePath, width, height, padX, padTop, plotHeight, barWidth };
+    const baselineY = padTop + plotHeight;
+    const areaPath = items.length > 0
+      ? `${linePath} L ${items[items.length - 1].centerX} ${baselineY} L ${items[0].centerX} ${baselineY} Z`
+      : '';
+
+    const yTicks = [0, 1, 2, 3, 4].map((index) => {
+      const ratio = (4 - index) / 4;
+      const y = padTop + index * (plotHeight / 4);
+      return { y, label: compactVnd(maxLine * ratio), isBaseline: index === 4 };
+    });
+
+    return {
+      items,
+      linePath,
+      areaPath,
+      yTicks,
+      width,
+      height,
+      padLeft,
+      padRight,
+      padTop,
+      plotHeight,
+      slotWidth,
+      barWidth,
+      baselineY,
+    };
   }, [financial.data, period]);
 
   // Donut Chart computation for Reasons
@@ -353,7 +419,7 @@ export default function AdminReturnStatisticsPage() {
       icon: MessageSquare, level: 'warning', href: '/admin/returns?status=WAITING_CUSTOMER_FEEDBACK' },
     { id: 'refund', title: 'Chờ chuyển khoản', count: overview.data.waitingRefundCount ?? 0, unit: 'phiếu',
       icon: Wallet, level: 'warning', href: '/admin/returns?status=WAITING_REFUND' },
-    { id: 'dormant', title: 'Lưu kho trên 30 ngày', count: overview.data.dormantOver30DaysCount ?? 0, unit: 'phiếu',
+    { id: 'dormant', title: 'Lưu kho > 30 ngày', count: overview.data.dormantOver30DaysCount ?? 0, unit: 'phiếu',
       icon: AlarmClock, level: 'danger', href: isAdmin ? '/admin/returns/dormant-reviews' : undefined },
   ] : [];
 
@@ -482,12 +548,11 @@ export default function AdminReturnStatisticsPage() {
           <>
             <div className={styles.kpiGrid3}>
               <article
-                className={`${styles.kpiCard} ${styles.kpiShipAlert}`}
-                title={`Cước GHN chiều về ${formatCurrencyVND(
-                  financial.data.totalGhnReturnShippingFee
-                )} − Khách chịu (Đổi ý) ${formatCurrencyVND(
-                  financial.data.totalCustomerShippingFeeDeducted
-                )}`}
+                className={`${styles.kpiCard} ${
+                  (financial.data.totalShopSubsidizedShippingFee ?? 0) > 0
+                    ? styles.kpiShipAlert
+                    : ''
+                }`}
               >
                 <div className={styles.kpiLabel}>
                   <span>Phí ship trả hàng Shop phải bù</span>
@@ -496,6 +561,11 @@ export default function AdminReturnStatisticsPage() {
                 <strong>
                   {formatCurrencyVND(financial.data.totalShopSubsidizedShippingFee)}
                 </strong>
+                <p>
+                  Cước GHN {formatCurrencyVND(financial.data.totalGhnReturnShippingFee)} −
+                  Khách chịu (Đổi ý){' '}
+                  {formatCurrencyVND(financial.data.totalCustomerShippingFeeDeducted)}
+                </p>
               </article>
 
               <article className={styles.kpiCard}>
@@ -523,46 +593,78 @@ export default function AdminReturnStatisticsPage() {
             <div className={styles.chartBox}>
               {financialChart.items.length > 0 ? (
                 <>
-                  <div className={styles.chartWrap}>
+                  <div
+                    className={styles.chartWrap}
+                    onMouseLeave={() => setHoveredChartIndex(null)}
+                  >
                     <svg
                       viewBox={`0 0 ${financialChart.width} ${financialChart.height}`}
                       role="img"
                       aria-label="Biểu đồ tài chính hoàn tiền và doanh thu gộp"
                     >
-                      {[0, 1, 2, 3, 4].map((index) => {
-                        const y =
-                          financialChart.padTop +
-                          index * (financialChart.plotHeight / 4);
-                        return (
+                      <defs>
+                        <linearGradient id="returnRevenueArea" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#111111" stopOpacity="0.10" />
+                          <stop offset="100%" stopColor="#111111" stopOpacity="0.00" />
+                        </linearGradient>
+                      </defs>
+
+                      {financialChart.yTicks.map((tick, index) => (
+                        <g key={index}>
                           <line
-                            key={index}
-                            x1={financialChart.padX}
-                            x2={financialChart.width - financialChart.padX}
-                            y1={y}
-                            y2={y}
-                            className={styles.gridLine}
+                            x1={financialChart.padLeft}
+                            x2={financialChart.width - financialChart.padRight}
+                            y1={tick.y}
+                            y2={tick.y}
+                            strokeDasharray={tick.isBaseline ? undefined : '3 3'}
+                            className={
+                              tick.isBaseline ? styles.gridBaseline : styles.gridLine
+                            }
                           />
-                        );
-                      })}
+                          <text
+                            x={financialChart.padLeft - 10}
+                            y={tick.y + 3.5}
+                            textAnchor="end"
+                            className={styles.yAxisLabel}
+                          >
+                            {tick.label}
+                          </text>
+                        </g>
+                      ))}
+
+                      {financialChart.areaPath && (
+                        <path d={financialChart.areaPath} fill="url(#returnRevenueArea)" />
+                      )}
+
+                      {hoveredChartIndex !== null &&
+                        financialChart.items[hoveredChartIndex] && (
+                          <g className={styles.hoverGuide}>
+                            <rect
+                              x={financialChart.items[hoveredChartIndex].slotX}
+                              y={financialChart.padTop}
+                              width={financialChart.slotWidth}
+                              height={financialChart.plotHeight}
+                              fill="rgba(17, 17, 17, 0.03)"
+                            />
+                            <line
+                              x1={financialChart.items[hoveredChartIndex].centerX}
+                              x2={financialChart.items[hoveredChartIndex].centerX}
+                              y1={financialChart.padTop}
+                              y2={financialChart.baselineY}
+                              stroke="rgba(17, 17, 17, 0.25)"
+                              strokeDasharray="3 3"
+                            />
+                          </g>
+                        )}
 
                       {financialChart.items.map((item, idx) => (
                         <g key={item.point.label}>
-                          <title>
-                            {[
-                              item.formattedLabel,
-                              `Tiền đã hoàn cho khách: ${formatCurrencyVND(item.point.refundAmount)}`,
-                              `Tổng giá trị hàng trả: ${formatCurrencyVND(item.point.itemsRefundAmount)}`,
-                              `Phí ship Shop phải bù: ${formatCurrencyVND(item.point.shopSubsidizedShippingFee)}`,
-                              `Phí ship khách chịu (Đổi ý): ${formatCurrencyVND(item.point.customerShippingFeeDeducted)}`,
-                              `Tiền bán được (đơn đã giao): ${formatCurrencyVND(item.point.grossDeliveredRevenue)}`,
-                              `Số phiếu đã hoàn: ${num(item.point.refundedRequestCount)}`,
-                            ].join('\n')}
-                          </title>
                           <rect
                             x={item.refundX}
                             y={item.refundY}
                             width={financialChart.barWidth}
                             height={Math.max(item.refundH, 0)}
+                            rx="2"
                             fill="#C5A059"
                           />
                           <rect
@@ -570,13 +672,14 @@ export default function AdminReturnStatisticsPage() {
                             y={item.shipY}
                             width={financialChart.barWidth}
                             height={Math.max(item.shipH, 0)}
+                            rx="2"
                             fill="#E67E22"
                           />
                           {(financialChart.items.length <= 12 ||
-                            idx % Math.ceil(financialChart.items.length / 12) === 0) && (
+                            idx % Math.ceil(financialChart.items.length / 10) === 0) && (
                             <text
                               x={item.centerX}
-                              y={financialChart.height - 8}
+                              y={financialChart.height - 10}
                               textAnchor="middle"
                               className={styles.axisLabel}
                             >
@@ -590,30 +693,87 @@ export default function AdminReturnStatisticsPage() {
                         <path
                           d={financialChart.linePath}
                           fill="none"
-                          stroke="#111111"
-                          strokeWidth="2.5"
+                          stroke="#1f2937"
+                          strokeWidth="2"
                           strokeLinejoin="round"
                           strokeLinecap="round"
                         />
                       )}
 
-                      {financialChart.items.map((item) => (
-                        <circle
-                          key={`dot-${item.point.label}`}
-                          cx={item.centerX}
-                          cy={item.lineY}
-                          r="4"
-                          fill="#FFFFFF"
-                          stroke="#111111"
-                          strokeWidth="2.5"
-                        >
-                          <title>
-                            {item.formattedLabel} · Tiền bán được:{' '}
-                            {formatCurrencyVND(item.point.grossDeliveredRevenue)}
-                          </title>
-                        </circle>
+                      {financialChart.items.map((item, idx) => {
+                        const isHovered = hoveredChartIndex === idx;
+                        const hasRevenue = (item.point.grossDeliveredRevenue ?? 0) > 0;
+                        if (!hasRevenue && !isHovered) return null;
+                        return (
+                          <circle
+                            key={`dot-${item.point.label}`}
+                            cx={item.centerX}
+                            cy={item.lineY}
+                            r={isHovered ? 5 : 3.5}
+                            fill="#FFFFFF"
+                            stroke="#1f2937"
+                            strokeWidth="2"
+                          />
+                        );
+                      })}
+
+                      {financialChart.items.map((item, idx) => (
+                        <rect
+                          key={`hit-${item.point.label}`}
+                          x={item.slotX}
+                          y={financialChart.padTop}
+                          width={financialChart.slotWidth}
+                          height={financialChart.plotHeight}
+                          fill="transparent"
+                          className={styles.chartHitArea}
+                          onMouseEnter={() => setHoveredChartIndex(idx)}
+                        />
                       ))}
                     </svg>
+
+                    {hoveredChartIndex !== null &&
+                      financialChart.items[hoveredChartIndex] && (() => {
+                        const active = financialChart.items[hoveredChartIndex];
+                        const leftPct = (active.centerX / financialChart.width) * 100;
+                        const alignRight = leftPct > 72;
+                        const alignLeft = leftPct < 24;
+                        return (
+                          <div
+                            className={`${styles.chartTooltip} ${
+                              alignRight
+                                ? styles.chartTooltipRight
+                                : alignLeft
+                                  ? styles.chartTooltipLeft
+                                  : ''
+                            }`}
+                            style={{ left: `${leftPct}%` }}
+                          >
+                            <div className={styles.chartTooltipTitle}>
+                              {active.point.label}
+                            </div>
+                            <div className={styles.chartTooltipRow}>
+                              <span>Tiền bán được</span>
+                              <strong>
+                                {formatCurrencyVND(active.point.grossDeliveredRevenue)}
+                              </strong>
+                            </div>
+                            <div className={styles.chartTooltipRow}>
+                              <span>Tiền đã hoàn</span>
+                              <strong>{formatCurrencyVND(active.point.refundAmount)}</strong>
+                            </div>
+                            <div className={styles.chartTooltipRow}>
+                              <span>Phí ship Shop bù</span>
+                              <strong>
+                                {formatCurrencyVND(active.point.shopSubsidizedShippingFee)}
+                              </strong>
+                            </div>
+                            <div className={styles.chartTooltipRow}>
+                              <span>Số phiếu hoàn</span>
+                              <strong>{num(active.point.refundedRequestCount)} phiếu</strong>
+                            </div>
+                          </div>
+                        );
+                      })()}
                   </div>
 
                   <div className={styles.chartLegend}>
@@ -824,7 +984,7 @@ export default function AdminReturnStatisticsPage() {
                 : 0;
 
               return (
-                <div className={styles.recoveryCard}>
+                <div className={styles.recoverySection}>
                   <div className={styles.recoveryHeader}>
                     <div>
                       <div className={styles.recoveryTitle}>
@@ -843,27 +1003,36 @@ export default function AdminReturnStatisticsPage() {
                     </div>
                   </div>
 
-                  <div className={styles.recoveryGrid}>
-                    <div className={`${styles.recoveryItem} ${styles.recoveryRestocked}`}>
-                      <span>Đã nhập kho bán lại</span>
+                  <div className={styles.kpiGrid3}>
+                    <article className={styles.kpiCard}>
+                      <div className={styles.kpiLabel}>
+                        <span>Đã nhập kho bán lại</span>
+                        <CheckCircle2 size={18} className={styles.iconSuccess} />
+                      </div>
                       <strong>{num(products.data.totalRestockedUnits)} chiếc</strong>
                       <p>{pct(restockedPct)} đã chấp nhận</p>
-                    </div>
+                    </article>
 
-                    <div className={`${styles.recoveryItem} ${styles.recoveryPending}`}>
-                      <span>Chờ kho phân loại</span>
+                    <article className={styles.kpiCard}>
+                      <div className={styles.kpiLabel}>
+                        <span>Chờ kho phân loại</span>
+                        <Clock size={18} className={styles.iconWarning} />
+                      </div>
                       <strong>{num(products.data.pendingRestockUnits)} chiếc</strong>
                       <p>{pct(pendingPct)} đã chấp nhận</p>
-                    </div>
+                    </article>
 
-                    <div className={`${styles.recoveryItem} ${styles.recoveryWriteOff}`}>
-                      <span>Hàng hỏng / Bỏ đi</span>
+                    <article className={styles.kpiCard}>
+                      <div className={styles.kpiLabel}>
+                        <span>Hàng hỏng / Bỏ đi</span>
+                        <AlertTriangle size={18} className={styles.iconDanger} />
+                      </div>
                       <strong>{num(products.data.confirmedWriteOffUnits)} chiếc</strong>
                       <p>
                         Thiệt hại ước tính:{' '}
                         {formatCurrencyVND(products.data.estimatedWriteOffValue)}
                       </p>
-                    </div>
+                    </article>
                   </div>
 
                   {accepted > 0 && <div className={styles.stackedTrack} aria-label="Phân bổ thu hồi tồn kho">

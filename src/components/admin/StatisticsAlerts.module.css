@@ -9,9 +9,9 @@
 .item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--alert-item-gap, 12px);
   min-width: 0;
-  padding: 20px;
+  padding: var(--alert-item-padding, 20px);
   background: var(--alert-bg, var(--bg-elevated));
   transition: var(--transition-fast);
 }
@@ -33,9 +33,16 @@ a.item:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -
 .icon, .arrow { flex-shrink: 0; }
 .icon { color: var(--alert-color, var(--text-muted)); }
 .arrow { margin-left: auto; color: var(--text-muted); }
-.text { min-width: 0; }
-.text small { display: block; font-size: var(--fs-xs); color: var(--text-secondary); line-height: 1.6; }
-.text strong { display: block; margin-top: 6px; color: var(--alert-color, var(--text-primary)); font-size: var(--fs-xl); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
+.text {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.text small { display: block; font-size: var(--fs-xs); color: var(--text-secondary); line-height: 1.4; }
+.text strong { display: block; margin-top: 8px; color: var(--alert-color, var(--text-primary)); font-size: var(--fs-xl); font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .text em { font-size: var(--fs-xs); color: var(--text-muted); font-style: normal; font-weight: var(--fw-regular); white-space: nowrap; }
 
 @media (max-width: 1250px) {

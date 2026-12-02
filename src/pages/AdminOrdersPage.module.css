@@ -24,13 +24,13 @@
 .tableWrap { width: 100%; min-width: 0; overflow-x: auto; }
 .table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: var(--fs-sm); }
 .table th { padding: 15px 20px; background: var(--bg-surface); color: var(--text-muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); font-weight: 600; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
-.table th:nth-child(1), .table td:nth-child(1) { width: 16%; }
-.table th:nth-child(2), .table td:nth-child(2) { width: 16%; }
-.table th:nth-child(3), .table td:nth-child(3) { width: 16%; }
+.table th:nth-child(1), .table td:nth-child(1) { width: 17%; }
+.table th:nth-child(2), .table td:nth-child(2) { width: 17%; }
+.table th:nth-child(3), .table td:nth-child(3) { width: 17%; }
 .table th:nth-child(4), .table td:nth-child(4) { width: 16%; }
-.table th:nth-child(5), .table td:nth-child(5) { width: 14%; }
+.table th:nth-child(5), .table td:nth-child(5) { width: 15%; }
 .table th:first-child, .table td:first-child { padding-left: 26px; }
-.table th:last-child, .table td:last-child { width: 22%; }
+.table th:last-child, .table td:last-child { width: 18%; text-align: right; padding-right: 26px; }
 .table td { padding: 17px 20px; border-bottom: 1px solid var(--border-light); vertical-align: middle; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover { background: var(--bg-surface); }
@@ -43,11 +43,11 @@
 .statusError { color: var(--status-error); background: rgba(208, 2, 27, 0.1); }
 .statusWarning { color: var(--status-warning); background: rgba(230, 126, 34, 0.12); }
 .price { min-width: 120px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
-.rowActions { display: flex; min-width: 0; justify-content: flex-end; gap: 4px; align-items: center; }
-.rowActions button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-btn); background: var(--bg-body); color: var(--text-muted); }
+.rowActions { display: flex; min-width: 0; justify-content: flex-end; gap: 8px; align-items: center; }
+.rowActions button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-btn); background: var(--bg-body); color: var(--text-muted); transition: var(--transition-fast); }
 .rowActions > button:not(.statusActionButton) { flex: 0 0 36px; width: 36px; height: 36px; }
 .rowActions button:hover { background: var(--bg-surface); color: var(--color-accent-gold); border-color: rgba(197, 160, 89, 0.24); }
-.rowActions .statusActionButton { display: inline-flex; flex: 0 1 auto; width: auto; min-width: 0; max-width: 140px; height: 36px; padding: 0 6px; gap: 5px; white-space: nowrap; background: var(--color-accent-gold); border-color: var(--color-accent-gold); color: #fff; font-size: 10px; line-height: 1; }
+.rowActions .statusActionButton { display: inline-flex; flex: 0 1 auto; width: auto; min-width: 0; max-width: 140px; height: 36px; padding: 0 10px; gap: 6px; white-space: nowrap; background: var(--color-accent-gold); border-color: var(--color-accent-gold); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; line-height: 1; }
 .rowActions .statusActionButton > svg { flex: 0 0 14px; width: 14px; height: 14px; }
 .rowActions .statusActionButton > span { overflow: hidden; text-overflow: ellipsis; }
 .rowActions .statusActionButton:hover { background: var(--color-accent-gold); border-color: var(--color-accent-gold); color: #fff; filter: brightness(.94); }
