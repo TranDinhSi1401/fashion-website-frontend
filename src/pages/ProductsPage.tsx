@@ -258,6 +258,7 @@ export default function ProductsPage() {
 
   const selection = useMemo(() => {
     const params = new URLSearchParams(paramsKey);
+    // [Khang] BỘ LỌC SẢN PHẨM (khách) - đọc điều kiện lọc từ URL query
     const minPrice = parsePrice(params.get('minPrice'));
     const maxPrice = parsePrice(params.get('maxPrice'));
     const rawId = params.get('categoryId');
@@ -311,6 +312,7 @@ export default function ProductsPage() {
       minPrice,
       maxPrice,
       sort,
+      // [Khang] HÀNG MỚI VỀ 60 NGÀY - tag=new gửi newWithinDays=60
       newWithinDays: params.get('tag') === 'new' ? 60 : undefined,
       saleOnly: params.get('tag') === 'sale',
     };

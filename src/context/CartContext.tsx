@@ -4,6 +4,7 @@ import { cartService } from '../services/cartService';
 import { CartItem, CartResponse } from '../types/cart';
 import { cartError } from '../utils/cart';
 
+// [Khang] GIỎ HÀNG (frontend) - CartContext: nơi giữ giỏ hàng dùng chung cho mọi trang (header, chi tiết, /cart, /checkout)
 interface CartContextType {
   cart: CartResponse | null;
   /** Các dòng giỏ đang được tick chọn để mua. */
@@ -24,8 +25,10 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | null>(null);
 
+// [Khang] CHECKBOX GIỎ HÀNG - khóa lưu sessionStorage theo từng khách: chỉ lưu id các dòng BỊ BỎ TICK
 const uncheckedKey = (owner: string) => `cart-unchecked:${owner}`;
 
+// [Khang] CHECKBOX GIỎ HÀNG - đọc danh sách dòng bỏ tick từ sessionStorage (lỗi/không có thì coi như chọn hết)
 function readUnchecked(owner: string): number[] {
   if (!owner) return [];
   try {
@@ -36,8 +39,10 @@ function readUnchecked(owner: string): number[] {
   }
 }
 
+// [Khang] GIỎ HÀNG - Provider bọc toàn app, chỉ tải giỏ khi người dùng là CUSTOMER
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, isCustomer, isAuthenticated, isLoading: authLoading, token } = useAuth();
+  // [Khang] GIỎ HÀNG - owner = id khách đang đăng nhập; ADMIN/STAFF/khách vãng lai thì owner rỗng => không có giỏ
   const owner = !authLoading && isAuthenticated && isCustomer ? String(user?.id || token) : '';
   const [snapshot, setSnapshot] = useState<{ owner: string; cart: CartResponse | null; error: string; loading: boolean }>({ owner: '', cart: null, error: '', loading: false });
   const [busy, setBusy] = useState(false);
@@ -45,6 +50,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [unchecked, setUncheckedState] = useState<{ owner: string; ids: number[] }>({ owner: '', ids: [] });
   const storedUnchecked = useMemo(() => readUnchecked(owner), [owner]);
   const uncheckedIds = unchecked.owner === owner ? unchecked.ids : storedUnchecked;
+  // [Khang] CHECKBOX GIỎ HÀNG - cập nhật state và ghi lại vào sessionStorage (F5 vẫn giữ tick)
   const setUnchecked = useCallback((ids: number[]) => {
     setUncheckedState({ owner, ids });
     try {
@@ -57,6 +63,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0);
   const refreshSequence = useRef(0);
 
+  // [Khang] TẢI LẠI GIỎ HÀNG - gọi GET /cart; refreshSequence bỏ qua kết quả cũ về trễ
   const refresh = useCallback(async () => {
     if (!owner) return;
     const session = generation.current;
@@ -78,6 +85,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => { generation.current += 1; };
   }, [owner, refresh]);
 
+  // [Khang] GỌI API GIỎ HÀNG - chặn bấm 2 lần (operation), bật busy, lỗi thì đổi sang thông báo tiếng Việt
   const run = async (action: () => Promise<CartResponse>) => {
     if (!owner) throw new Error('Vui lòng đăng nhập bằng tài khoản khách hàng.');
     if (operation.current) throw new Error('Đang cập nhật giỏ hàng. Vui lòng chờ.');
@@ -100,6 +108,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const currentCart = snapshot.owner === owner && owner ? snapshot.cart : null;
+  // [Khang] CHECKBOX GIỎ HÀNG - giỏ đã chọn: chỉ các dòng được tick, tự tính lại tổng số lượng và tổng tiền
   const selectedCart = useMemo<CartResponse | null>(() => {
     if (!currentCart) return null;
     const items = currentCart.items.filter(item => !uncheckedIds.includes(item.id));
@@ -110,12 +119,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [currentCart, uncheckedIds]);
 
+  // [Khang] CHECKBOX GIỎ HÀNG - tick/bỏ tick 1 dòng
   const toggleItem = (itemId: number) => {
     setUnchecked(uncheckedIds.includes(itemId) ? uncheckedIds.filter(id => id !== itemId) : [...uncheckedIds, itemId]);
   };
+  // [Khang] CHECKBOX GIỎ HÀNG - Chọn tất cả / bỏ chọn tất cả
   const setAllSelected = (selected: boolean) => {
     setUnchecked(selected || !currentCart ? [] : currentCart.items.map(item => item.id));
   };
+  // [Khang] MUA NGAY - chỉ chọn đúng các dòng truyền vào, bỏ tick mọi dòng khác
   const selectOnly = (itemIds: number[], items: CartItem[]) => {
     setUnchecked(items.filter(item => !itemIds.includes(item.id)).map(item => item.id));
   };
@@ -131,6 +143,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     error: snapshot.owner === owner && owner ? snapshot.error : '',
     busy,
     refresh,
+    // [Khang] THÊM VÀO GIỎ (frontend) - gọi POST /cart/items với variantId + quantity
     addItem: (variantId, quantity) => run(() => cartService.addItem(variantId, quantity)),
     updateItem: (itemId, quantity) => run(() => cartService.updateItem(itemId, quantity)),
     removeItem: itemId => run(() => cartService.removeItem(itemId)),

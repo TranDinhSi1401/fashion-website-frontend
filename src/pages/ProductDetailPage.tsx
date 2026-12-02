@@ -193,6 +193,7 @@ export default function ProductDetailPage() {
     });
   };
 
+  // [Khang] TỒN KHO THỜI GIAN THỰC - nhận tồn kho mới qua WebSocket, ưu tiên hơn số lúc tải trang
   const liveStocks = useLiveStock(product?.id);
   const variants = (product?.variants || [])
     .filter((variant) => variant.isActive)
@@ -204,10 +205,13 @@ export default function ProductDetailPage() {
           : variant.stockQuantity,
     }));
   const sellable = availableVariants(variants);
+  // [Khang] CHỌN BIẾN THỂ - tìm biến thể theo cặp màu + size khách đang chọn
   const selectedVariant = findVariant(variants, selection.color, selection.size);
   const stock = selectedVariant ? (liveStocks[selectedVariant.id] ?? selectedVariant.stockQuantity ?? 0) : 0;
+  // [Khang] SỐ CÒN THÊM ĐƯỢC - lấy số lượng biến thể này đã có trong giỏ
   const alreadyInCart =
     cart?.items.find((item) => item.variantId === selectedVariant?.id)?.quantity || 0;
+  // [Khang] SỐ CÒN THÊM ĐƯỢC = tồn kho - số đã có trong giỏ (UC002 bước 2); bằng 0 thì khóa nút
   const remaining = Math.max(0, stock - alreadyInCart);
   const chosenQuantity = quantityWithinStock(quantity, remaining);
   const colors = [...new Set(variants.map((variant) => variant.color.trim()))];
@@ -235,6 +239,7 @@ export default function ProductDetailPage() {
 
   useEffect(() => () => window.clearTimeout(selectTimer.current), []);
 
+  // [Khang] CHỌN BIẾN THỂ - đổi màu/size thì reset số lượng về 1 và xóa thông báo cũ
   const changeSelection = (color: string, size: string) => {
     if (product && isAuthenticated && isCustomer) {
       const payload = {
@@ -254,6 +259,7 @@ export default function ProductDetailPage() {
     setFailedImage(null);
   };
 
+  // [Khang] THÊM VÀO GIỎ (UC002) - chưa đăng nhập => /login; không phải CUSTOMER => báo lỗi; hợp lệ => gọi addItem
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: location } });
@@ -284,6 +290,7 @@ export default function ProductDetailPage() {
     }
   };
 
+  // [Khang] MUA NGAY - thêm món vào giỏ, selectOnly chỉ món đó, rồi chuyển /checkout
   const handleBuyNow = async () => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: { pathname: '/checkout' } } });

@@ -48,6 +48,7 @@ function CartImage({ url, name }: { url?: string | null; name: string }) {
   );
 }
 
+// [Khang] TRANG GIỎ HÀNG /cart - hiển thị, tick chọn món, sửa số lượng, xóa, chuyển sang thanh toán
 export default function CartPage() {
   const {
     cart, selectedCart, isItemSelected, toggleItem, setAllSelected,
@@ -81,6 +82,7 @@ export default function CartPage() {
       });
   }, []);
 
+  // [Khang] TRANG GIỎ HÀNG - chạy thao tác sửa/xóa; lỗi thì báo và tải lại giỏ từ server
   const mutate = async (action: () => Promise<CartResponse>, message: string) => {
     setActionError('');
     setNotice('');
@@ -96,6 +98,7 @@ export default function CartPage() {
   };
 
   // Kiểm tra giỏ hàng có sản phẩm không hợp lệ
+  // [Khang] KIỂM TRA TỒN KHO TRONG GIỎ - món đang tick mà ngừng bán hoặc vượt tồn => khóa nút thanh toán
   const hasInvalidItems = useMemo(() => {
     if (!cart || cart.items.length === 0) return false;
     return cart.items.some(
@@ -104,6 +107,7 @@ export default function CartPage() {
   }, [cart, isItemSelected]);
 
   // Chỉ các dòng được tick mới được tính tiền và đưa sang trang thanh toán
+  // [Khang] CHECKBOX GIỎ HÀNG - số dòng/tổng số lượng/tổng tiền chỉ tính các món được tick
   const selectedCount = selectedCart?.items.length ?? 0;
   const selectedQuantity = selectedCart?.totalQuantity ?? 0;
   const selectedPrice = selectedCart?.totalPrice ?? 0;
@@ -215,6 +219,7 @@ export default function CartPage() {
           <section className="min-w-0 flex flex-col gap-5" aria-label="Sản phẩm trong giỏ hàng">
             {/* Bảng Danh Sách Sản Phẩm */}
             <div className="rounded-none border border-line-light bg-surface-body overflow-hidden shadow-2xs">
+              {/* [Khang] CHECKBOX GIỎ HÀNG - ô Chọn tất cả */}
               {/* Chọn tất cả */}
               <div className="flex items-center justify-between gap-3 border-b border-line-light bg-surface px-4 py-3 sm:px-6">
                 <Checkbox
