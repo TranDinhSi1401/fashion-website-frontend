@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { useRealtimeRefresh } from '../../ws/useRealtimeRefresh';
 import { voucherService } from '../../services/voucherService';
 import { VoucherResponse } from '../../types/voucher';
 import { extractErrorMessage, formatCurrencyVND } from '../../utils/format';
@@ -49,6 +50,12 @@ export default function HomeVoucherSection() {
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [realtimeTick, setRealtimeTick] = useState(0);
+
+  useRealtimeRefresh(
+    '/topic/catalog/promotions',
+    useCallback(() => setRealtimeTick((t) => t + 1), [])
+  );
 
   const trackRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
@@ -127,7 +134,7 @@ export default function HomeVoucherSection() {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, refreshNotifications]);
+  }, [isAuthenticated, refreshNotifications, realtimeTick]);
 
   const handleCopyCode = async (code: string) => {
     try {

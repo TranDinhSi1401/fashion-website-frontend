@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -240,6 +241,12 @@ const FALLBACK_SHOWCASE_PRODUCTS: ProductResponse[] = [
 export default function HomePage() {
   const [currentSlide, setCurrentSlide] = useState<number>(0);
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [realtimeTick, setRealtimeTick] = useState<number>(0);
+
+  useRealtimeRefresh(
+    ['/topic/catalog/products', '/topic/catalog/promotions'],
+    useCallback(() => setRealtimeTick((t) => t + 1), [])
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -261,7 +268,7 @@ export default function HomePage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [realtimeTick]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {

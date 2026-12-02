@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import {
   AlertTriangle,
   Calendar,
@@ -174,6 +175,10 @@ export default function AdminPromotionsPage() {
     fetchOffersPage(controller.signal);
     return () => controller.abort();
   }, [fetchOffersPage]);
+
+  useRealtimeRefresh('/topic/catalog/promotions', () => {
+    void fetchOffersPage();
+  });
 
   const handleResetFilters = () => {
     setSearchTerm('');

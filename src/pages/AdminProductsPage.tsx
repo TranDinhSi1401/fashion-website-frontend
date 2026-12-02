@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import { Plus, Edit2, Trash2, Eye, RefreshCw, Search, SlidersHorizontal, ChevronDown, ChevronLeft, ChevronRight, Package, ImageOff, X } from 'lucide-react';
 import AdminNav from '../components/admin/AdminNav';
 import CategoryCreateModal from '../components/admin/CategoryCreateModal';
@@ -35,6 +36,11 @@ export default function AdminProductsPage() {
   const [advancedFilters, setAdvancedFilters] = useState(false);
   const [applied, setApplied] = useState<ProductFilters>(() => ({ keyword: searchParams.get('keyword') || undefined, isActive: filters.isActive === '' ? undefined : filters.isActive === 'true', inStock: filters.inStock === '' ? undefined : filters.inStock === 'true' }));
   const [reload, setReload] = useState(0);
+
+  useRealtimeRefresh(
+    '/topic/catalog/products',
+    useCallback(() => setReload((r) => r + 1), [])
+  );
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState({ error: false, text: '' });
   const [modal, setModal] = useState(false);

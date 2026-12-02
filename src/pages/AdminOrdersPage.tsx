@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import {
   AlertCircle,
   CheckCircle2,
@@ -208,6 +209,11 @@ export default function AdminOrdersPage() {
       active = false;
     };
   }, [currentPage, filters, refreshVersion]);
+
+  useRealtimeRefresh(
+    '/topic/admin/orders',
+    useCallback(() => setRefreshVersion((v) => v + 1), [])
+  );
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
