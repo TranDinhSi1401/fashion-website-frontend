@@ -50,8 +50,10 @@ test('new arrivals honor API flag and fall back to a bounded creation date', () 
     {id: 2, name: 'B', categoryId: 1, basePrice: 1, isNew: false},
     {id: 3, name: 'C', categoryId: 1, basePrice: 1, createdAt: '2026-11-11T12:00:00Z'},
     {id: 4, name: 'D', categoryId: 1, basePrice: 1, createdAt: '2026-11-13T12:00:00Z'},
+    {id: 5, name: 'E', categoryId: 1, basePrice: 1, createdAt: '2026-09-28T12:00:00Z'},
+    {id: 6, name: 'F', categoryId: 1, basePrice: 1, createdAt: '2026-09-12T12:00:00Z'},
   ];
-  assert.deepEqual(filterCatalog(products, [], {newWithinDays: 30}, [], [], now).map(p => p.id), [3, 1]);
+  assert.deepEqual(filterCatalog(products, [], {newWithinDays: 60}, [], [], now).map(p => p.id), [3, 5, 1]);
 });
 
 test('product types merge across audiences and demo sources; audience follows ancestors', () => {
