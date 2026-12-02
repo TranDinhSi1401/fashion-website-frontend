@@ -43,6 +43,14 @@ export interface ProductVariantInput {
 }
 export interface ProductImageInput { id?: number; imageUrl: string; variantIndex?: number; }
 
+export interface ProductSizeRange {
+  size: string;
+  minHeightCm?: number;
+  maxHeightCm?: number;
+  minWeightKg?: number;
+  maxWeightKg?: number;
+}
+
 export interface ProductResponse {
   bestOffer?: ProductOffer | null;
   discountedPrice?: number;
@@ -50,6 +58,7 @@ export interface ProductResponse {
   name: string;
   slug?: string;
   description?: string;
+  sizeGuide?: ProductSizeRange[] | null;
   basePrice: number;
   averageRating?: number;
   reviewCount?: number;
@@ -103,6 +112,7 @@ export interface ProductRequest {
   name: string;
   slug?: string;
   description?: string;
+  sizeGuide?: ProductSizeRange[] | null;
   basePrice: number;
   categoryId: number;
   isActive?: boolean;
