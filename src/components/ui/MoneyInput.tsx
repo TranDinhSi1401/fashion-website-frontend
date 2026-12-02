@@ -8,10 +8,23 @@ interface MoneyInputProps {
   name?: string;
   value?: string;
   defaultValue?: string;
+  placeholder?: string;
+  error?: string;
+  helperText?: string;
   onValueChange?: (digits: string) => void;
 }
 
-export default function MoneyInput({ id, label, name, value, defaultValue = '', onValueChange }: MoneyInputProps) {
+export default function MoneyInput({
+  id,
+  label,
+  name,
+  value,
+  defaultValue = '',
+  placeholder = 'Ví dụ: 2 000 000',
+  error,
+  helperText,
+  onValueChange,
+}: MoneyInputProps) {
   const [localValue, setLocalValue] = useState(defaultValue);
   const [inputError, setInputError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,7 +54,8 @@ export default function MoneyInput({ id, label, name, value, defaultValue = '', 
   return <>
     <Input ref={inputRef} id={id} label={label} type="text" inputMode="numeric" autoComplete="off"
       aria-label={`${label}, đơn vị đồng`} value={formatMoneyInput(raw)} onChange={change}
-      placeholder="Ví dụ: 2 000 000" error={inputError || (digits === null ? message : undefined)}
+      placeholder={placeholder} error={error || inputError || (digits === null ? message : undefined)}
+      helperText={helperText}
       rightElement={<span aria-hidden="true" className="text-sm text-content-secondary">đ</span>} />
     {name && <input type="hidden" name={name} value={digits ?? raw} />}
   </>;

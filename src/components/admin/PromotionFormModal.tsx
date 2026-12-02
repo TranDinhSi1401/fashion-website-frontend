@@ -10,6 +10,7 @@ import {
 import { promotionService } from '../../services/promotionService';
 import { extractErrorMessage, formatCurrencyVND } from '../../utils/format';
 import { Badge, Button, Checkbox, Input, Modal, Select } from '../ui';
+import MoneyInput from '../ui/MoneyInput';
 import ProductPickerModal from './ProductPickerModal';
 
 export interface PromotionFormModalProps {
@@ -38,12 +39,6 @@ function sanitizeMoneyDigits(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return '';
   const digits = String(val).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
   return digits;
-}
-
-function formatMoneyDots(val: string): string {
-  const digits = sanitizeMoneyDigits(val);
-  if (!digits) return '';
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 export default function PromotionFormModal({
@@ -377,16 +372,15 @@ export default function PromotionFormModal({
                 }
               />
             ) : (
-              <Input
+              <MoneyInput
+                id="promotion-discount-amount"
                 label="Số tiền giảm trực tiếp (VNĐ) *"
-                type="text"
-                inputMode="numeric"
-                value={formatMoneyDots(discountAmount)}
-                onChange={(e) => {
-                  setDiscountAmount(sanitizeMoneyDigits(e.target.value));
+                value={discountAmount}
+                onValueChange={(digits) => {
+                  setDiscountAmount(digits);
                   if (errors.discountAmount) setErrors({ ...errors, discountAmount: '' });
                 }}
-                placeholder="Ví dụ: 50.000"
+                placeholder="Ví dụ: 40 000"
                 error={errors.discountAmount}
                 helperText={
                   discountAmount && Number(discountAmount) > 0
@@ -399,31 +393,29 @@ export default function PromotionFormModal({
 
           {/* Điều kiện đơn hàng tối thiểu & Mức giảm tối đa */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
+            <MoneyInput
+              id="promotion-min-order-amount"
               label={
                 effectiveOfferType === 'ORDER'
                   ? 'Giá trị hóa đơn tối thiểu (VNĐ) *'
                   : 'Giá trị đơn tối thiểu (VNĐ)'
               }
-              type="text"
-              inputMode="numeric"
-              value={formatMoneyDots(minOrderAmount)}
-              onChange={(e) => {
-                setMinOrderAmount(sanitizeMoneyDigits(e.target.value));
+              value={minOrderAmount}
+              onValueChange={(digits) => {
+                setMinOrderAmount(digits);
                 if (errors.minOrderAmount) setErrors({ ...errors, minOrderAmount: '' });
               }}
-              placeholder="Ví dụ: 300.000 (nhập 0 nếu không giới hạn)"
+              placeholder="Ví dụ: 300 000 (nhập 0 nếu không giới hạn)"
               error={errors.minOrderAmount}
               helperText={`Tối thiểu: ${formatCurrencyVND(Number(minOrderAmount || 0))}`}
             />
 
-            <Input
+            <MoneyInput
+              id="promotion-max-discount-amount"
               label="Mức giảm tối đa (VNĐ - Tùy chọn)"
-              type="text"
-              inputMode="numeric"
-              value={formatMoneyDots(maxDiscountAmount)}
-              onChange={(e) => {
-                setMaxDiscountAmount(sanitizeMoneyDigits(e.target.value));
+              value={maxDiscountAmount}
+              onValueChange={(digits) => {
+                setMaxDiscountAmount(digits);
                 if (errors.maxDiscountAmount) setErrors({ ...errors, maxDiscountAmount: '' });
               }}
               placeholder="Để trống nếu không giới hạn trần giảm"

@@ -51,6 +51,8 @@ export default function ProductPickerModal({
   const [draftTargets, setDraftTargets] = useState<OfferProductTarget[]>([]);
   // Lưu trạng thái mở rộng danh sách biến thể của từng sản phẩm
   const [expandedProductIds, setExpandedProductIds] = useState<number[]>([]);
+  const [loadingVariantProductIds, setLoadingVariantProductIds] = useState<number[]>([]);
+  const fetchedDetailIdsRef = useRef<Set<number>>(new Set());
 
   // Chỉ khởi tạo lại draftTargets khi Modal chuyển từ đóng sang mở
   const wasOpenRef = useRef<boolean>(false);
@@ -92,7 +94,7 @@ export default function ProductPickerModal({
       .catch(() => {});
   }, [isOpen]);
 
-  // Tải danh sách sản phẩm từ API (kèm sẵn danh sách variants của từng sản phẩm)
+  // Tải danh sách sản phẩm từ API (có fallback sang /products/paged nếu /products lỗi hoặc trả về dạng Page)
   useEffect(() => {
     if (!isOpen) return;
     const controller = new AbortController();
@@ -100,22 +102,44 @@ export default function ProductPickerModal({
     const loadProducts = async () => {
       setIsLoading(true);
       setErrorMsg('');
+      const filters = {
+        keyword: debouncedKeyword.trim() || undefined,
+        categoryId: selectedCategoryId ? Number(selectedCategoryId) : undefined,
+      };
       try {
-        const res = await productService.getProducts(
-          {
-            keyword: debouncedKeyword.trim() || undefined,
-            categoryId: selectedCategoryId ? Number(selectedCategoryId) : undefined,
-          },
-          controller.signal
-        );
-        setAllProducts(res?.data || []);
-        setCurrentPage(1);
+        let items: ProductResponse[] = [];
+        try {
+          const res = await productService.getProducts(filters, controller.signal);
+          const raw = res?.data as unknown;
+          if (Array.isArray(raw)) {
+            items = raw;
+          } else if (raw && typeof raw === 'object' && Array.isArray((raw as { content?: unknown }).content)) {
+            items = (raw as { content: ProductResponse[] }).content;
+          }
+        } catch (primaryErr: any) {
+          if (primaryErr?.name === 'CanceledError' || primaryErr?.code === 'ERR_CANCELED') {
+            throw primaryErr;
+          }
+          const pageRes = await productService.getProductsPage(
+            { ...filters, page: 0, pageSize: 100 },
+            controller.signal
+          );
+          items = pageRes?.data?.content || [];
+        }
+
+        if (!controller.signal.aborted) {
+          fetchedDetailIdsRef.current.clear();
+          setAllProducts(items);
+          setCurrentPage(1);
+        }
       } catch (err: any) {
         if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
           setErrorMsg(extractErrorMessage(err, 'Không thể tải danh sách sản phẩm.'));
         }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     };
 
@@ -146,6 +170,48 @@ export default function ProductPickerModal({
     const start = (safePage - 1) * pageSize;
     return allProducts.slice(start, start + pageSize);
   }, [allProducts, safePage, pageSize]);
+
+  // Nếu API danh sách không trả sẵn variants, tự động tải chi tiết biến thể cho các SP trên trang hiện tại
+  useEffect(() => {
+    if (!isOpen || paginatedProducts.length === 0) return;
+    const missingIds = paginatedProducts
+      .filter((p) => (!p.variants || p.variants.length === 0) && !fetchedDetailIdsRef.current.has(Number(p.id)))
+      .map((p) => Number(p.id));
+
+    if (missingIds.length === 0) return;
+    missingIds.forEach((id) => fetchedDetailIdsRef.current.add(id));
+
+    const controller = new AbortController();
+    setLoadingVariantProductIds((prev) => Array.from(new Set([...prev, ...missingIds])));
+
+    Promise.allSettled(
+      missingIds.map((id) => productService.getProductById(id, controller.signal))
+    )
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        const hydratedMap: Record<number, ProductResponse> = {};
+        results.forEach((result) => {
+          if (result.status === 'fulfilled' && result.value?.data) {
+            hydratedMap[Number(result.value.data.id)] = result.value.data;
+          }
+        });
+        if (Object.keys(hydratedMap).length > 0) {
+          setAllProducts((prev) =>
+            prev.map((p) => {
+              const detail = hydratedMap[Number(p.id)];
+              return detail ? { ...p, ...detail, variants: detail.variants || p.variants || [] } : p;
+            })
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadingVariantProductIds((prev) => prev.filter((id) => !missingIds.includes(id)));
+        }
+      });
+
+    return () => controller.abort();
+  }, [isOpen, paginatedProducts]);
 
   // Tập khóa đã chọn để tra cứu O(1) và chuẩn hóa kiểu Number
   const selectedKeySet = useMemo(() => {
@@ -487,7 +553,9 @@ export default function ProductPickerModal({
                               {formatCurrencyVND(product.basePrice)}
                             </div>
                             <div className="text-[11px] text-content-muted">
-                              {variants.length > 0
+                              {loadingVariantProductIds.includes(pid)
+                                ? 'Đang tải biến thể...'
+                                : variants.length > 0
                                 ? `${variants.length} biến thể`
                                 : 'Không có biến thể lẻ'}
                             </div>
