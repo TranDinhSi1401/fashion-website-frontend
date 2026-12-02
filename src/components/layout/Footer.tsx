@@ -185,32 +185,21 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 4: Newsletter */}
+          {/* Col 4: Register CTA */}
           <div>
             <h5 className="mb-5 text-base font-semibold uppercase tracking-wide text-content-inverse">
               Đăng Ký Nhận Bản Tin
             </h5>
-            <p className="mb-4 text-sm leading-relaxed text-content-disabled">
-              Nhận thông báo sớm nhất về các bộ sưu tập giới hạn và ưu đãi độc quyền 15% cho đơn hàng đầu tiên.
+            <p className="mb-5 text-sm leading-relaxed text-content-disabled">
+              Đăng ký tài khoản thành viên để nhận thông báo sớm nhất về các bộ sưu tập giới hạn và đặc quyền voucher ưu đãi.
             </p>
-            <form onSubmit={(e) => e.preventDefault()} className="flex">
-              <input
-                type="email"
-                placeholder="Nhập email của bạn..."
-                aria-label="Email nhận bản tin"
-                className={cn(
-                  'h-input flex-1 rounded-input border px-3.5 text-base font-normal text-content-inverse placeholder:text-content-muted focus:outline-none',
-                  styles.newsletterInput
-                )}
-              />
-              <button
-                type="submit"
-                aria-label="Đăng ký"
-                className="flex h-btn items-center justify-center rounded-btn bg-surface-body px-4 text-content-primary transition-colors hover:bg-surface"
-              >
-                <ArrowRight size={18} />
-              </button>
-            </form>
+            <Link
+              to="/register"
+              className="inline-flex h-btn items-center justify-center gap-2 rounded-btn bg-surface-body px-5 text-sm font-semibold uppercase tracking-wider text-content-primary transition-colors hover:bg-surface"
+            >
+              <span>Đăng ký ngay</span>
+              <ArrowRight size={16} />
+            </Link>
           </div>
         </div>
 

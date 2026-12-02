@@ -1,258 +1,490 @@
-# TÀI LIỆU KỸ THUẬT CHI TIẾT: HỆ THỐNG PHÒNG THỬ ĐỒ ẢO AI (AI VIRTUAL TRY-ON STUDIO)
+# TÀI LIỆU KỸ THUẬT & BÁO CÁO LUỒNG XỬ LÝ: PHÒNG THỬ ĐỒ ẢO AI (AI VIRTUAL TRY-ON STUDIO)
 
-> **Dự án**: Website Thời Trang Cao Cấp (Fashion E-Commerce)  
-> **Phiên bản**: 2.0 (Dual AI Diffusion Architecture)  
-> **Tác giả**: Senior Frontend & AI Integration Engineer  
-> **Ngày cập nhật**: 13/11/2026  
-
----
-
-## 1. TỔNG QUAN HỆ THỐNG (SYSTEM OVERVIEW)
-
-### 1.1. Bối cảnh & Bài toán giải quyết
-Trong thương mại điện tử thời trang, trở ngại lớn nhất của người mua hàng là **không thể hình dung trang phục khi mặc lên vóc dáng thực tế của mình**, dẫn đến:
-* Tỷ lệ từ bỏ giỏ hàng cao (Cart Abandonment Rate > 70%).
-* Tỷ lệ đổi trả hàng cao (Return Rate 30% - 40%), gây lãng phí chi phí vận chuyển và suy giảm trải nghiệm.
-
-### 1.2. Mục tiêu giải pháp
-Xây dựng tính năng **"Phòng Thử Đồ Ảo AI Chân Thực (AI Virtual Try-On Studio)"** chạy trực tiếp trên trình duyệt web, cho phép khách hàng:
-1. Thử trang phục chỉ trong **1-click** với người mẫu có sẵn hoặc ảnh chụp cá nhân từ camera / tải lên.
-2. Ứng dụng **mô hình AI khuếch tán (Diffusion Model)** thế hệ mới nhất để tái tạo form dáng, nếp nhăn vải (creases & folds), bóng đổ ánh sáng (photorealistic shadows) và ôm sát đường cong cơ thể.
-3. Hỗ trợ đa dạng danh mục thời trang: **Áo (Upper-body)**, **Quần / Shorts / Chân váy (Lower-body)**, và **Váy / Đầm (Full-body Dresses)** thông qua kiến trúc **Dual AI Engine**.
-4. **Không cần backend trung gian xử lý AI**: Trình duyệt kết nối trực tiếp với cụm máy chủ GPU Serverless qua giao thức WebSocket / RESTful API của Hugging Face Gradio.
+> **Dự án:** Website Thương Mại Điện Tử Thời Trang (`Fashion Website`)  
+> **Phân hệ:** Trải nghiệm thử trang phục trực tuyến bằng Mô hình Khuếch tán Kép (*Dual Diffusion Virtual Try-On*)  
+> **Cấu trúc mã nguồn liên quan:**
+> - Giao diện & Điều khiển luồng UI: [TryOnModal.tsx](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/components/tryon/TryOnModal.tsx), [TryOnModal.css](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/components/tryon/TryOnModal.css)
+> - Nút tích hợp trang chi tiết sản phẩm: [ProductDetailPage.tsx](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/pages/ProductDetailPage.tsx)
+> - Tầng dịch vụ AI & Xoay vòng Token: [aiTryOnService.ts](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/services/aiTryOnService.ts)
+> - Tiền xử lý ảnh Canvas & Phân loại trang phục: [aiTryOnDemo.ts](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/utils/aiTryOnDemo.ts)
+> - Định nghĩa kiểu dữ liệu (Type Contracts): [aiTryOn.ts](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/types/aiTryOn.ts)
 
 ---
 
-## 2. KIẾN TRÚC HỆ THỐNG DUAL AI ENGINE (SYSTEM ARCHITECTURE)
+## 1. BÀI TOÁN NGHIỆP VỤ & MỤC TIÊU GIẢI PHÁP
+
+### 1.1. Vấn đề thực tế trong mua sắm thời trang trực tuyến
+Khi mua quần áo online, rào cản lớn nhất của khách hàng là **không thể hình dung kiểu dáng, màu sắc và độ rủ của trang phục khi khoác lên cơ thể thật của mình**, dẫn tới tâm lý ngần ngại chốt đơn và tỷ lệ đổi trả hàng do không hợp dáng tăng cao.
+
+### 1.2. Giải pháp "Phòng Thử Đồ Ảo AI" trên hệ thống
+Hệ thống tích hợp trực tiếp **Phòng Thử Đồ Ảo AI (Virtual Try-On Studio)** ngay tại trang chi tiết sản phẩm với 4 ưu điểm kỹ thuật cốt lõi:
+1. **Đa nguồn ảnh đầu vào (3 chế độ linh hoạt):** Tải ảnh cá nhân từ thiết bị (hỗ trợ kéo thả), chụp trực tiếp bằng Camera WebRTC (hỗ trợ cả webcam máy tính và camera trước/sau điện thoại), hoặc chọn ngay **4 Mẫu Studio chuẩn vóc dáng Việt Nam** (2 Nam, 2 Nữ) để thử trong 1 cú nhấp chuột.
+2. **Kiến trúc Mô hình Khuếch tán Kép (Dual AI Diffusion Engine):** Tự động định tuyến thông minh giữa **IDM-VTON** (chuyên biệt cho Áo thân trên độ nét cao) và **OOTDiffusion DressCode** (chuyên biệt cho Quần tây, Quần short, Jean và Váy/Đầm liền thân).
+3. **Cơ chế Xoay vòng khóa dự phòng tự động (Auto-Token Failover Pool):** Quản lý danh sách nhiều khóa Hugging Face (`VITE_HF_TOKENS`), tự động bắt lỗi hết hạn mức GPU (`429 / ZeroGPU Quota`), chuyển sang khóa dự phòng kế tiếp và thực thi lại hoàn toàn trong suốt với người dùng.
+4. **Tối ưu hiệu năng Frontend:** Tải lười (`React.lazy` + `Suspense`) giúp không làm nặng gói tải trang ban đầu; chuẩn hóa ảnh về tỷ lệ `3:4 (768×1024 px)` ngay trên trình duyệt bằng `HTML5 Canvas` trước khi gửi lên máy chủ GPU.
+
+---
+
+## 2. KIẾN TRÚC TỔNG THỂ & SƠ ĐỒ LUỒNG XỬ LÝ
+
+### 2.1. Sơ đồ kiến trúc định tuyến Dual AI Engine (Flowchart)
 
 ```mermaid
 flowchart TD
-    subgraph Client["Trình Duyệt Khách Hàng (React Frontend)"]
-        A["ProductDetailPage\n(Nút 'Thử đồ AI ✨')"] -->|React.lazy| B["TryOnModal\n(Dark Luxury UI)"]
+    subgraph UI["Tầng Giao Diện React (Client Browser)"]
+        A["Trang Chi Tiết Sản Phẩm\n(Nút 'THỬ ĐỒ ẢO AI')"] -->|React.lazy| B["TryOnModal\n(Phòng Thử Đồ Ảo AI)"]
         
-        subgraph InputSources["Nguồn Ảnh Người Mẫu"]
-            C1["Người mẫu chuẩn form\n(Studio Demo Models)"]
-            C2["WebRTC Camera\n(Chụp ảnh trực tiếp)"]
-            C3["Upload File\n(Kéo thả ảnh chân dung)"]
+        subgraph Sources["3 Nguồn Ảnh Đầu Vào"]
+            S1["Tab 1: Tải ảnh từ máy\n(JPG / PNG / WEBP)"]
+            S2["Tab 2: Chụp trực tiếp\n(WebRTC Camera Stream)"]
+            S3["Tab 3: Mẫu Studio có sẵn\n(2 Mẫu Nam & 2 Mẫu Nữ)"]
         end
+
+        B --> S1 & S2 & S3
+        S1 & S2 & S3 --> C["Chuẩn hóa ảnh HTML5 Canvas\nResize & Crop chuẩn 3:4 (768×1024, JPEG 96%)"]
+        C --> D["Nhận diện vùng trang phục\ndetectCategory(productName)"]
+    end
+
+    subgraph Service["Tầng Điều Phối AI (aiTryOnService.ts)"]
+        D -->|upper_body: Áo| E1["Dịch mô tả sang CLIP Prompt\ntranslateGarmentDescription()"]
+        E1 --> F1["Engine 1: yisol/IDM-VTON\nEndpoint: /tryon (22 hoặc 32 steps)"]
         
-        C1 --> D["Image Preprocessing & Normalization\n(Canvas 768x1024, Aspect Ratio 3:4)"]
-        C2 --> D
-        C3 --> D
-        
-        D --> E["Category Classifier\n(Phát hiện Áo / Quần / Váy)"]
+        D -->|lower_body / dresses:\nQuần & Váy/Đầm| F2["Engine 2: levihsu/OOTDiffusion\nEndpoint: /process_dc"]
+
+        F1 & F2 --> G{"Kiểm tra phản hồi\nZeroGPU / Quota?"}
+        G -->|Lỗi 429 / Hết Quota| H["rotateToken(): Đổi Token dự phòng\nXóa cache kết nối & Thử lại"]
+        H --> F1 & F2
     end
 
-    subgraph DualRouter["Bộ Định Tuyến AI (aiTryOnService.ts)"]
-        E -->|Áo / Upper-body| F["Engine 1: yisol/IDM-VTON\n(Endpoint: /tryon)"]
-        E -->|Quần / Lower-body| G["Engine 2: levihsu/OOTDiffusion\n(Endpoint: /process_dc)"]
-        E -->|Váy / Dresses| G
-    end
-
-    subgraph HuggingFaceGPU["Cụm Máy Chủ Hugging Face GPU Spaces"]
-        F --> H1["VITON-HD Diffusion Pipeline\n(DensePose Torso + UNet 30 Steps)"]
-        G --> H2["DressCode Diffusion Pipeline\n(Human Parsing + UNet 20 Steps)"]
-    end
-
-    H1 -->|Gradio Gallery Output| I["Real-time WebSocket / SSE Stream"]
-    H2 -->|Gradio Gallery Output| I
-    I -->|Tải ảnh HD về| J["Result View Modal\n(So sánh Before/After & Tải ảnh)"]
+    G -->|Thành công| I["extractOutputUrl()\nTrích xuất ảnh kết quả HD"]
+    I --> J["Màn hình Kết Quả\nGiữ nút so sánh Before/After & Tải ảnh về máy"]
 ```
 
-### 2.1. Tại sao phải sử dụng kiến trúc Dual Engine?
-* **Hạn chế của mô hình đơn (Single-model limitation):**  
-  Mô hình `yisol/IDM-VTON` được huấn luyện chuyên biệt trên tập dữ liệu **VITON-HD** (chỉ gồm áo, sơ mi, áo khoác thân trên). Module bóc tách cơ thể (DensePose Segmenter) của nó bị khóa cứng ở vùng thân trên. Khi người dùng thử **Quần short** hoặc **Quần tây**, mô hình nhận diện nhầm quần thành trang phục thân trên và may thành áo khoác.
-* **Giải pháp Dual Engine:**  
-  * **Engine 1 (`yisol/IDM-VTON`)**: Phục vụ riêng cho danh mục **Áo (`upper_body`)**, mang lại độ phân giải cực nét (1024x768) và chi tiết cổ áo, cúc áo, nếp gấp thân trên xuất sắc.
-  * **Engine 2 (`levihsu/OOTDiffusion - DressCode`)**: Phục vụ cho danh mục **Quần (`lower_body`)** và **Váy/Đầm (`dresses`)**. Mô hình này được huấn luyện trên tập **DressCode Dataset**, hỗ trợ bóc tách độc lập vùng thân dưới và may đo quần/váy chính xác vào chân người mẫu.
+### 2.2. Sơ đồ tuần tự luồng xử lý chi tiết (Sequence Diagram)
+
+```mermaid
+sequenceDiagram
+    actor User as Khách hàng
+    participant PDP as ProductDetailPage
+    participant Modal as TryOnModal
+    participant Canvas as HTML5 Canvas (aiTryOnDemo)
+    participant Service as AiTryOnService
+    participant HF as Hugging Face GPU Space
+
+    User->>PDP: Nhấn nút "THỬ ĐỒ ẢO AI"
+    PDP->>Modal: Lazy-load & truyền {productName, productImage}
+    Modal->>Canvas: detectCategory(productName) -> Tự chọn Áo / Quần / Váy
+    User->>Modal: Chọn ảnh (Upload / Chụp Camera / Mẫu Studio) & Chế độ (Nhanh / HD)
+    Modal->>Canvas: resizeAndOptimizeImage(file, 768, 1024)
+    Canvas-->>Modal: Trả về Blob JPEG chuẩn 3:4
+    User->>Modal: Nhấn "Thử Áo Nhanh" / "Thử Áo Nét HD Studio"
+    Modal->>Service: generateTryOn({personImage, garmentImage, category, denoiseSteps, onProgress})
+    Service-->>Modal: onProgress(15% - Chặng 1: Tối ưu ảnh đầu vào)
+    Service->>Canvas: Chuẩn hóa đồng thời ảnh người & ảnh sản phẩm shop (Promise.all)
+    Service-->>Modal: onProgress(30% - Chặng 2: Kết nối máy chủ GPU)
+    Service->>HF: Client.connect(Space, { token })
+    alt Token hiện tại hết hạn mức GPU (429 / Quota Exceeded)
+        HF-->>Service: Trả lỗi Quota / Rate Limit
+        Service->>Service: rotateToken() chuyển sang Token dự phòng kế tiếp
+        Service->>HF: Tái kết nối với Token mới
+    end
+    Service-->>Modal: onProgress(50%..94% - Chặng 3: May đo AI + Nội suy thanh tiến trình)
+    Service->>HF: predict('/tryon' hoặc '/process_dc', payload)
+    HF-->>Service: Trả về dữ liệu ảnh đã dệt ghép trang phục
+    Service-->>Modal: onProgress(96%..100% - Chặng 4: Hoàn thiện)
+    Service-->>Modal: Trả về TryOnResult {outputImageUrl, originalPersonImageUrl}
+    Modal-->>User: Hiển thị ảnh kết quả + Giữ để so sánh ảnh gốc + Tải ảnh HD
+```
+
+### 2.3. Lý do thiết kế kiến trúc Kép (Dual AI Engine)
+- **Giới hạn nếu chỉ dùng 1 mô hình đơn lẻ:** Mô hình `yisol/IDM-VTON` được huấn luyện trên tập dữ liệu *VITON-HD* chuyên về thân trên (áo sơ mi, áo thun, polo, blazer). Bộ tách vùng cơ thể (*DensePose + Human Parsing*) của nó mặc định khóa vùng cần thay thế ở phần thân trên; nếu đưa ảnh quần tây hoặc quần short vào, mô hình sẽ nhận diện sai vùng may.
+- **Giải pháp kết hợp 2 mô hình chuyên biệt:**
+  - **Nhánh 1 – `yisol/IDM-VTON` (`upper_body`):** Tái tạo cực kỳ sắc nét cổ áo, hàng cúc, logo thêu nhỏ, chất liệu sợi dệt và đổ bóng tự nhiên theo tư thế cánh tay của người mặc.
+  - **Nhánh 2 – `levihsu/OOTDiffusion` (`lower_body` & `dresses`):** Huấn luyện trên tập *DressCode Dataset*, phân tách chính xác ranh giới thắt lưng – hông – ống chân để ghép quần dài, quần short và đầm liền thân mà không làm biến dạng phần áo phía trên.
 
 ---
 
-## 3. CÔNG NGHỆ VÀ THƯ VIỆN SỬ DỤNG (TECH STACK & DEEP DIVE)
+## 3. PHÂN TÍCH LUỒNG CODE CHI TIẾT KÈM COMMENT (DÙNG CHO BÁO CÁO & VẤN ĐÁP)
 
-### 3.1. Tổng hợp công nghệ
-| Tầng công nghệ | Thư viện / Công cụ | Phiên bản | Vai trò & Mục đích sử dụng |
-| :--- | :--- | :--- | :--- |
-| **Frontend Framework** | React + TypeScript | 19.x | Quản lý trạng thái, vòng đời component và type-safety |
-| **Build Tool & Bundler** | Vite | 8.3.x | Đóng gói tối ưu hóa, hỗ trợ Dynamic Imports code splitting |
-| **AI Client SDK** | `@gradio/client` | ^1.13.0 | Kết nối WebSocket/HTTP tới Gradio Space trên Hugging Face |
-| **Camera Capture** | WebRTC MediaDevices API | Native Web API | Bật camera thiết bị, căn khung chụp chân dung thời gian thực |
-| **Image Processing** | HTML5 Canvas API | Native Web API | Tự động resize ảnh về chuẩn 768x1024, nén WebP/JPEG tối ưu GPU |
-| **UI Icons** | `lucide-react` | ^1.16.0 | Hệ thống icon tối giản, sang trọng (Sparkles, Eye, Camera,...) |
-| **Styling & Theme** | CSS Modules / Custom CSS | - | Thiết kế Dark Luxury `#141416`, viền vàng đồng `#C5A059` |
+Dưới đây là 6 bước xử lý cốt lõi trích từ mã nguồn thực tế kèm giải thích chi tiết từng dòng lệnh để đưa vào báo cáo:
 
----
+### Bước 1: Tự động nhận diện danh mục & Chuyển ngữ CLIP Prompt (`src/utils/aiTryOnDemo.ts`)
+Ngay khi khách hàng mở Phòng thử đồ từ một sản phẩm bất kỳ, hệ thống phân tích tên tiếng Việt của sản phẩm để tự động chọn đúng vùng thử (`Áo`, `Quần`, hoặc `Váy/Đầm`), đồng thời dịch sang câu mô tả tiếng Anh chuẩn để bộ mã hóa văn bản **CLIP Text Encoder** của mô hình Diffusion hiểu đúng cấu trúc trang phục.
 
-### 3.2. Chi tiết các mô hình AI Diffusion (Core AI Models)
-
-#### A. IDM-VTON (Improving Diffusion Models for Authentic Virtual Try-ON)
-* **Space Repository**: `yisol/IDM-VTON`
-* **Bài báo khoa học**: *IDM-VTON: Improving Diffusion Models for Authentic Virtual Try-on in the Wild (2024)*
-* **Kiến trúc mạng (Architecture)**:
-  * **TryonNet (Main UNet)**: Nhận latent noise và tạo ra hình ảnh người đã mặc trang phục mới.
-  * **GarmentNet (Conditioning UNet)**: Trích xuất đặc trưng hình thái, hoa văn, kết cấu sợi vải từ ảnh sản phẩm shop.
-  * **IP-Adapter**: Truyền tải đặc trưng trang phục vào các lớp Cross-Attention của TryonNet.
-  * **DensePose & Human Parsing Mask**: Tự động nhận diện và che mặt nạ (masking) phần áo cũ của người mẫu, bảo toàn 100% khuôn mặt, bàn tay và hậu cảnh.
-* **Các tham số đầu vào (`/tryon`)**:
-  ```typescript
-  dict: {
-    background: handle_file(personBlob), // Ảnh người mẫu (đã tối ưu 768x1024)
-    layers: [],
-    composite: null
-  },
-  garm_img: handle_file(garmentBlob),   // Ảnh trang phục cần thử
-  garment_des: englishDescription,     // Mô tả trang phục bằng tiếng Anh chuẩn CLIP
-  is_checked: true,                    // Bật Auto-masking (tự động phân giải cơ thể)
-  is_checked_crop: false,              // Giữ nguyên toàn bộ khung hình người mẫu
-  denoise_steps: 30,                   // Số bước khuếch tán khử nhiễu (30 steps tối ưu)
-  seed: 42                             // Seed tái lập để đảm bảo kết quả ổn định
-  ```
-
-#### B. OOTDiffusion (Outfitting Over Time with Latent Diffusion)
-* **Space Repository**: `levihsu/OOTDiffusion`
-* **Tập dữ liệu nền tảng**: **DressCode Dataset** (Phân loại chính xác `Upper-body`, `Lower-body`, `Dress`).
-* **Ưu điểm vượt trội**:
-  * Chuyên trị các trang phục phức tạp: Quần đùi (Shorts), Quần jean ống suông, Quần âu công sở, Chân váy xếp ly và Đầm dạ hội.
-  * Tách biệt rõ ràng ranh giới giữa áo và thắt lưng/cạp quần, không gây lem màu trang phục lên phần áo hiện hữu của người mẫu.
-* **Các tham số đầu vào (`/process_dc`)**:
-  ```typescript
-  vton_img: handle_file(personBlob),        // Ảnh người mẫu
-  garm_img: handle_file(garmentBlob),       // Ảnh quần hoặc váy
-  category: 'Lower-body' | 'Dress',        // Danh mục thân dưới hoặc đầm liền
-  n_samples: 1,                             // Số lượng ảnh tạo ra
-  n_steps: 20,                              // Số bước Diffusion khử nhiễu
-  image_scale: 2.0,                         // Classifier-Free Guidance Scale
-  seed: -1                                  // Random seed (-1 tạo tự nhiên)
-  ```
-
----
-
-## 4. CHI TIẾT CÁC MODULE CHỨC NĂNG (FEATURE BREAKDOWN)
-
-### 4.1. Khởi tạo Lazy Load & Nút mở tại trang chi tiết sản phẩm
-Tại [ProductDetailPage.tsx](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/pages/ProductDetailPage.tsx):
-* Sử dụng `React.lazy(() => import('../components/tryon/TryOnModal'))` cùng thẻ `<Suspense fallback={null}>`.
-* Nút **"Thử đồ AI ✨"** được bố trí ngay cạnh nút *Thêm vào giỏ hàng*, kích thích khách hàng kiểm tra độ vừa vặn trước khi quyết định mua sắm.
-* Tự động truyền các thuộc tính sản phẩm (`productId`, `productName`, `productImage`) vào Modal.
-
-### 4.2. Modal Phòng Thử Đồ AI ([TryOnModal.tsx](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/components/tryon/TryOnModal.tsx))
-Bao gồm 3 phân hệ chính:
-
-1. **Bộ chọn 3 nguồn ảnh linh hoạt:**
-   * **Tab 1: Người mẫu chuẩn form (Demo Models)**: 3 người mẫu nam và nữ với vóc dáng chuẩn thời trang quốc tế, có sẵn thông tin chiều cao/cân nặng để khách hàng không bắt buộc phải bật webcam vẫn trải nghiệm được ngay lập tức.
-   * **Tab 2: Chụp qua Camera (WebRTC)**: Mở trực tiếp webcam máy tính hoặc camera selfie điện thoại, hỗ trợ:
-     * Lật gương hình ảnh (`transform: scaleX(-1)`) tự nhiên.
-     * Khung viền chỉ dẫn vóc dáng (Body Alignment Guide Frame) giúp người dùng đứng đúng tỷ lệ 3:4.
-     * Chụp tức thì với độ phân giải cao và xem lại trước khi thử đồ.
-   * **Tab 3: Tải ảnh cá nhân (Upload)**: Hỗ trợ kéo thả hoặc duyệt file `.jpg`, `.png`, `.webp`.
-
-2. **Bộ điều hướng danh mục trang phục thông minh:**
-   * Tự động quét từ khóa tiếng Việt trong tên sản phẩm qua hàm `detectCategory(productName)`:
-     * Chứa `"quần"`, `"short"`, `"jean"`, `"tây"`, `"kaki"`, `"trouser"`, `"pant"` $\rightarrow$ Tự động chọn **`[👖 Quần]`**.
-     * Chứa `"váy"`, `"đầm"`, `"dress"`, `"skirt"` $\rightarrow$ Tự động chọn **`[👗 Váy/Đầm]`**.
-     * Các trường hợp còn lại $\rightarrow$ Mặc định chọn **`[👕 Áo]`**.
-   * Cho phép người dùng chuyển đổi thủ công chỉ với 1 click.
-
-3. **Màn hình hiển thị kết quả (Result View):**
-   * **Nút tương tác Before/After ("Giữ để so sánh gốc")**: Sử dụng sự kiện `onMouseDown` / `onMouseUp` (trên Desktop) và `onTouchStart` / `onTouchEnd` (trên Smartphone) để chuyển đổi qua lại giữa ảnh người mẫu gốc và ảnh đã mặc đồ AI.
-   * **Nút Tải ảnh HD**: Lưu trực tiếp ảnh chất lượng cao về máy tính/điện thoại khách hàng để lưu trữ hoặc chia sẻ mạng xã hội.
-   * **Nút Thử lại**: Cho phép đổi người mẫu hoặc chụp lại ảnh khác mà không phải đóng modal.
-
----
-
-### 4.3. Pipeline xử lý và tối ưu ảnh ([aiTryOnDemo.ts](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/utils/aiTryOnDemo.ts))
-
-Mô hình Diffusion rất nhạy cảm với kích thước đầu vào. Để đạt độ chính xác cao nhất và tránh lỗi `Out of Memory (OOM)` trên máy chủ GPU:
-1. **Chuẩn hóa tỷ lệ vàng (768 x 1024 px)**:
-   * Tất cả ảnh người mẫu và trang phục được đưa qua hàm `resizeAndOptimizeImage(sourceBlob, 768, 1024)`.
-   * Sử dụng HTML5 Canvas vẽ lại theo thuật toán `aspect-fit` với nền trung tính, bảo đảm không làm biến dạng tỷ lệ cơ thể người.
-2. **Dịch thuật mô tả tự động (CLIP Text Prompt Enhancer)**:
-   * Hàm `translateGarmentDescription(vietnameseName, category)` chuyển đổi tên tiếng Việt (ví dụ `"Áo sơ mi nam Oxford"`) thành prompt tiếng Anh chuẩn (`"high quality upper-body garment, shirt, clean studio lighting"`), giúp bộ mã hóa CLIP của mô hình Diffusion hiểu sâu sắc chi tiết sản phẩm.
-
----
-
-### 4.4. Dịch vụ kết nối API Client ([aiTryOnService.ts](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/services/aiTryOnService.ts))
-
-* Sử dụng cơ chế **Singleton** và **Lazy Connection Pooling**:
-  * Các kết nối `Client.connect()` được giữ lại trong Promise để tái sử dụng, tránh việc phải bắt tay lại (handshake) WebSocket mỗi lần người dùng bấm nút.
-* **Theo dõi tiến trình thời gian thực (Real-time Progress Tracking)**:
-  * Cung cấp callback `onProgress({ percent, stage, detail })` cập nhật từng nấc:
-    * 15%: Tối ưu hóa và chuẩn bị dữ liệu ảnh trên Canvas.
-    * 30%: Liên kết với cụm máy chủ GPU Hugging Face.
-    * 50% - 88%: Mô hình Diffusion khử nhiễu, tái tạo sợi vải và đổ bóng.
-    * 96% - 100%: Hoàn tất giải mã Latent và tải ảnh HD.
-* **Bộ bóc tách URL an toàn (Robust Output URL Extractor)**:
-  * Xử lý linh hoạt tất cả các biến thể phản hồi của Gradio Gallery (Mảng nested mảng, Object có field `url`, `image.url`, hoặc file path tạm thời).
-
----
-
-## 5. BẢNG THAM SỐ VÀ CẤU TRÚC DỮ LIỆU (DATA STRUCTURES & API CONTRACTS)
-
-### 5.1. Định nghĩa kiểu dữ liệu ([src/types/aiTryOn.ts](file:///e:/LapTrinhWWW_BTL/fashion-website-frontend/src/types/aiTryOn.ts))
 ```typescript
-export type TryOnCategory = 'upper_body' | 'lower_body' | 'dresses';
+/**
+ * Bước 1A: Tự động phân loại vùng thử đồ từ tên sản phẩm tiếng Việt
+ */
+export function detectCategory(productName: string): TryOnCategory {
+  const lower = productName.toLowerCase();
 
-export type TryOnStatus = 'idle' | 'preparing' | 'processing' | 'success' | 'error';
+  // Nhóm từ khóa thân dưới -> định tuyến sang OOTDiffusion (Lower-body)
+  if (
+    lower.includes('quần') ||
+    lower.includes('short') ||
+    lower.includes('pant') ||
+    lower.includes('trouser') ||
+    lower.includes('jean')
+  ) {
+    return 'lower_body';
+  }
 
-export interface TryOnProgress {
-  percent: number;      // 0 - 100%
-  stage: string;        // Giai đoạn xử lý
-  detail: string;       // Chi tiết thông báo
+  // Nhóm từ khóa đầm liền -> định tuyến sang OOTDiffusion (Dress)
+  if (
+    lower.includes('váy') ||
+    lower.includes('đầm') ||
+    lower.includes('dress') ||
+    lower.includes('jumpsuit')
+  ) {
+    return 'dresses';
+  }
+
+  // Mặc định là trang phục thân trên -> định tuyến sang IDM-VTON
+  return 'upper_body';
 }
 
-export interface TryOnResult {
-  outputImageUrl: string;
-  originalPersonImageUrl: string;
-  garmentImageUrl: string;
-  productName: string;
-  executionTimeSec: number;
+/**
+ * Bước 1B: Chuyển đổi tên sản phẩm tiếng Việt sang CLIP Text Prompt tiếng Anh
+ * giúp mô hình khuếch tán giữ đúng phom cổ áo, tay áo và chất liệu
+ */
+export function translateGarmentDescription(
+  productName: string,
+  category: TryOnCategory
+): string {
+  const lower = productName.toLowerCase();
+
+  if (category === 'lower_body') {
+    if (lower.includes('short')) {
+      return 'a pair of casual short pants, bermuda shorts, bottom wear, lower body clothing';
+    }
+    if (lower.includes('tây') || lower.includes('âu')) {
+      return 'a pair of formal trousers, dress pants, bottom wear, lower body clothing';
+    }
+    if (lower.includes('jean')) {
+      return 'a pair of denim jeans, trousers, bottom wear, lower body clothing';
+    }
+    return 'a pair of pants, trousers, bottom wear, lower body clothing';
+  }
+
+  if (category === 'dresses') {
+    return 'an elegant one-piece dress, full body women clothing';
+  }
+
+  // Nhánh thân trên (Upper-body)
+  if (lower.includes('sơ mi') || lower.includes('shirt')) {
+    return 'a stylish collared shirt, long sleeve dress shirt, upper body top';
+  }
+  if (lower.includes('thun') || lower.includes('t-shirt') || lower.includes('polo')) {
+    return 'a casual t-shirt, short sleeve polo top, upper body garment';
+  }
+  if (lower.includes('khoác') || lower.includes('jacket') || lower.includes('blazer')) {
+    return 'a modern jacket, blazer coat, outerwear, upper body garment';
+  }
+
+  return 'an upper body fashion top, shirt, clothing';
 }
 ```
 
 ---
 
-## 6. HƯỚNG DẪN CẤU HÌNH & TRIỂN KHAI (CONFIGURATION & DEPLOYMENT)
+### Bước 2: Thu nhận ảnh qua Camera WebRTC & Xử lý chống lật gương (`src/components/tryon/TryOnModal.tsx`)
+Khi người dùng chọn tab **Chụp ảnh trực tiếp**, hệ thống xin quyền truy cập luồng video độ phân giải cao theo tỷ lệ dọc `3:4`. Điểm kỹ thuật quan trọng: khung xem trước (`<video>`) được lật gương bằng CSS (`scaleX(-1)`) để người dùng dễ căn chỉnh như soi gương, nhưng khi vẽ lên `<canvas>` để xuất file ảnh gửi cho AI thì giữ nguyên chiều ảnh gốc để không làm đảo ngược chi tiết.
 
-### 6.1. Biến môi trường (.env) & Cơ chế Auto-Failover Token
-Hệ thống hỗ trợ cấu hình **nhiều token Hugging Face dự phòng** cùng lúc (phân tách bởi dấu phẩy `,`). Khi token hiện tại hết quota GPU (ZeroGPU rate limit / 429), hệ thống sẽ **tự động chuyển sang token dự phòng tiếp theo** và thử lại mà không làm gián đoạn buổi demo của bạn.
+```typescript
+/**
+ * Bước 2A: Khởi tạo luồng WebRTC Camera chuẩn tỷ lệ dọc 3:4
+ * Tương thích cả trình duyệt máy tính và Safari iOS (chạy inline, không bật trình phát toàn màn hình)
+ */
+const startCamera = useCallback(async (preferredFacing: 'user' | 'environment' = facingMode) => {
+  // Yêu cầu luồng video tỷ lệ 3:4 (1080x1440), tắt thu âm thanh
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: {
+      facingMode: { ideal: preferredFacing }, // 'user': camera trước | 'environment': camera sau
+      aspectRatio: { ideal: 3 / 4 },
+      width: { ideal: 1080, max: 1920 },
+      height: { ideal: 1440, max: 1920 },
+    },
+    audio: false,
+  });
 
-Tạo hoặc cập nhật file `.env` tại thư mục gốc dự án:
+  const video = videoRef.current!;
+  // Giữ luồng video phát trực tiếp bên trong khung Modal trên thiết bị di động
+  video.playsInline = true;
+  video.muted = true;
+  video.srcObject = stream;
+  await video.play();
+}, [facingMode]);
+
+/**
+ * Bước 2B: Chụp khung hình hiện tại từ thẻ <video> xuất thành Blob JPEG chất lượng cao (0.96)
+ */
+const handleCapturePhoto = () => {
+  const video = videoRef.current;
+  if (!video || !video.videoWidth) return;
+
+  // Khởi tạo Canvas đúng bằng độ phân giải thực của cảm biến Camera
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d')!;
+
+  // Vẽ khung hình gốc không bị lật ngược chữ/người rồi nén thành Blob JPEG
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    setCameraBlob(blob);
+    setCameraPreviewUrl(URL.createObjectURL(blob));
+    stopCamera(); // Giải phóng phần cứng camera ngay sau khi chụp xong
+  }, 'image/jpeg', 0.96);
+};
+```
+
+---
+
+### Bước 3: Tiền xử lý & Chuẩn hóa ảnh `768×1024` trên trình duyệt (`src/utils/aiTryOnDemo.ts`)
+Ảnh chụp bằng điện thoại hiện đại thường nặng `5MB – 15MB` với độ phân giải `4000×3000`, nếu truyền thẳng qua mạng sẽ rất chậm và gây tràn bộ nhớ VRAM trên GPU. Hàm `resizeAndOptimizeImage` đưa mọi ảnh người mẫu và ảnh quần áo về đúng kích thước chuẩn `768×1024 px` của kiến trúc VITON-HD ngay tại máy khách:
+
+```typescript
+/**
+ * Bước 3: Chuẩn hóa kích thước và nén ảnh về khung chuẩn 3:4 (768 x 1024 px)
+ * Giúp tăng tốc độ tải lên máy chủ GPU và tránh lỗi tràn bộ nhớ (Out-of-Memory)
+ */
+export async function resizeAndOptimizeImage(
+  source: Blob | File | string,
+  targetWidth = 768,
+  targetHeight = 1024
+): Promise<Blob> {
+  // Nếu nguồn là URL (ảnh sản phẩm shop hoặc ảnh Mẫu Studio), tải về dưới dạng Blob qua CORS
+  const imageBlob = typeof source === 'string' ? await urlToBlob(source) : source;
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(imageBlob);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl); // Giải phóng bộ nhớ tạm ngay sau khi giải mã ảnh
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(imageBlob);
+
+      // Đổ nền trung tính và tính tỷ lệ co giãn đồng nhất (cover/center) không làm méo dáng người
+      ctx.fillStyle = '#f3f4f6';
+      ctx.fillRect(0, 0, targetWidth, targetHeight);
+      const scale = Math.max(targetWidth / img.width, targetHeight / img.height);
+      const x = (targetWidth - img.width * scale) / 2;
+      const y = (targetHeight - img.height * scale) / 2;
+
+      ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+
+      // Xuất ra định dạng JPEG chất lượng 96% (~150KB - 300KB, nhẹ hơn ảnh gốc 20 lần)
+      canvas.toBlob(
+        (blob) => resolve(blob || imageBlob),
+        'image/jpeg',
+        0.96
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Không thể đọc file ảnh để tối ưu kích thước.'));
+    };
+
+    img.src = objectUrl;
+  });
+}
+```
+
+---
+
+### Bước 4 & Bước 5: Định tuyến Dual Engine & Tự động đổi Token dự phòng (`src/services/aiTryOnService.ts`)
+Đây là "trái tim" của toàn bộ phân hệ thử đồ ảo: song song chuẩn hóa 2 luồng ảnh, tái sử dụng kết nối WebSocket (`Lazy Connection Pooling`), chọn mô hình phù hợp theo danh mục và tự động xoay vòng sang khóa dự phòng (`rotateToken`) nếu khóa hiện hành chạm trần hạn mức GPU.
+
+```typescript
+/**
+ * Bước 4 & 5: Điều phối Dual AI Engine kết hợp cơ chế Auto-Token Failover
+ */
+public async generateTryOn(options: TryOnRequestOptions): Promise<TryOnResult> {
+  const startTime = Date.now();
+  const {
+    personImage,
+    garmentImage,
+    garmentDescription,
+    category = 'upper_body',
+    denoiseSteps = 30, // 22 bước (Thử Nhanh) hoặc 32 bước (Nét HD Studio)
+    seed = 42,
+    onProgress,
+  } = options;
+
+  const isLowerOrDress = category === 'lower_body' || category === 'dresses';
+
+  // 1. Tối ưu song song cả ảnh người mặc và ảnh sản phẩm của shop về chuẩn 768x1024
+  onProgress?.({
+    percent: 15,
+    stage: 'Chuẩn bị dữ liệu',
+    detail: 'Đang tối ưu hóa kích thước ảnh đầu vào...',
+  });
+
+  const [personOptimizedBlob, garmentOptimizedBlob] = await Promise.all([
+    resizeAndOptimizeImage(personImage, 768, 1024),
+    typeof garmentImage === 'string'
+      ? resizeAndOptimizeImage(await urlToBlob(garmentImage), 768, 1024)
+      : resizeAndOptimizeImage(garmentImage, 768, 1024),
+  ]);
+
+  const personBlobUrl = URL.createObjectURL(personOptimizedBlob);
+
+  // 2. Vòng lặp thực thi có khả năng chịu lỗi (Fault-Tolerant Retry với danh sách Token dự phòng)
+  for (let attempt = 0; attempt < this.tokens.length; attempt++) {
+    try {
+      if (isLowerOrDress) {
+        // --- NHÁNH A: QUẦN & VÁY/ĐẦM -> GỌI MÔ HÌNH OOTDIFFUSION ---
+        onProgress?.({ percent: 30, stage: 'Kết nối máy chủ GPU', detail: 'Đang kết nối OOTDiffusion...' });
+        const ootdClient = await this.getOotdClient();
+
+        onProgress?.({ percent: 55, stage: 'May đo AI', detail: 'Đang dệt ghép quần/váy vào vóc dáng...' });
+        const result = await ootdClient.predict('/process_dc', {
+          vton_img: handle_file(personOptimizedBlob), // Ảnh người mặc
+          garm_img: handle_file(garmentOptimizedBlob), // Ảnh quần/váy
+          category: category === 'lower_body' ? 'Lower-body' : 'Dress',
+          n_samples: 1,
+          n_steps: Math.min(30, Math.max(18, denoiseSteps)),
+          image_scale: 2.2, // Hệ số bám sát đặc trưng sản phẩm gốc (CFG Scale)
+          seed: seed === 42 ? -1 : seed,
+        });
+
+        const outputUrl = extractOutputUrl(result.data);
+        return {
+          outputImageUrl: outputUrl,
+          originalPersonImageUrl: personBlobUrl,
+          garmentImageUrl: typeof garmentImage === 'string' ? garmentImage : URL.createObjectURL(garmentImage),
+          productName: garmentDescription,
+          executionTimeSec: Math.round((Date.now() - startTime) / 1000),
+        };
+      } else {
+        // --- NHÁNH B: ÁO THÂN TRÊN -> GỌI MÔ HÌNH IDM-VTON ---
+        onProgress?.({ percent: 30, stage: 'Kết nối máy chủ GPU', detail: 'Đang kết nối IDM-VTON...' });
+        const idmClient = await this.getIdmClient();
+
+        onProgress?.({ percent: 50, stage: 'May đo AI', detail: 'Đang tái tạo cổ áo, sợi vải và ánh sáng...' });
+        const englishDescription = translateGarmentDescription(garmentDescription, 'upper_body');
+
+        const result = await idmClient.predict('/tryon', {
+          dict: {
+            background: handle_file(personOptimizedBlob), // Ảnh người mặc
+            layers: [],
+            composite: null,
+          },
+          garm_img: handle_file(garmentOptimizedBlob),    // Ảnh áo của shop
+          garment_des: englishDescription,                // Mô tả tiếng Anh chuẩn CLIP
+          is_checked: true,                               // Bật tự động tách vùng cơ thể (Auto-masking DensePose)
+          is_checked_crop: false,                         // Giữ nguyên khung hình toàn thân đã chuẩn hóa
+          denoise_steps: denoiseSteps,                    // Số bước khử nhiễu Diffusion
+          seed,
+        });
+
+        const outputUrl = extractOutputUrl(result.data);
+        return {
+          outputImageUrl: outputUrl,
+          originalPersonImageUrl: personBlobUrl,
+          garmentImageUrl: typeof garmentImage === 'string' ? garmentImage : URL.createObjectURL(garmentImage),
+          productName: garmentDescription,
+          executionTimeSec: Math.round((Date.now() - startTime) / 1000),
+        };
+      }
+    } catch (error: any) {
+      // 3. Nếu phát hiện lỗi hết hạn mức GPU (429 / ZeroGPU Quota) và vẫn còn Token dự phòng:
+      if (this.isQuotaOrTokenError(error) && this.currentTokenIndex + 1 < this.tokens.length) {
+        this.rotateToken('Hạn mức GPU của Token hiện tại đã hết'); // Đổi sang Token kế tiếp & xóa kết nối cũ
+        await new Promise((res) => setTimeout(res, 1000));         // Nghỉ 1s trước khi tự động chạy lại
+        continue;
+      }
+      throw error;
+    }
+  }
+}
+```
+
+---
+
+### Bước 6: Nội suy thanh tiến trình 4 chặng & So sánh Before/After (`src/components/tryon/TryOnModal.tsx`)
+Trong khoảng thời gian máy chủ GPU đang chạy vòng lặp khử nhiễu Diffusion (từ mốc `50%` đến `95%`), giao diện sử dụng bộ đếm nội suy tiệm cận (`Smooth Asymptotic Interpolation`) để thanh tiến trình di chuyển mượt mà qua 4 chặng (`Tối ưu ảnh` → `Kết nối GPU` → `May đo AI` → `Hoàn thiện`) thay vì đứng khựng một chỗ, sau đó cung cấp nút **Giữ để so sánh ảnh gốc** trên cả chuột máy tính lẫn cảm ứng điện thoại:
+
+```typescript
+/**
+ * Bước 6A: Nội suy mượt thanh tiến trình tiệm cận mốc 94% trong lúc đợi GPU hoàn tất khử nhiễu
+ */
+useEffect(() => {
+  if (status !== 'processing') return;
+
+  setDisplayPercent((prev) => Math.max(prev, progress.percent));
+  const smoothTimer = setInterval(() => {
+    setDisplayPercent((prev) => {
+      const base = Math.max(prev, progress.percent);
+      if (base >= 94) return base;                 // Giữ ở 94% chờ ảnh thật tải xong để nhảy lên 100%
+      if (base < 45) return Math.min(45, base + 2); // Tăng nhanh ở giai đoạn chuẩn bị & kết nối
+      if (base < 75) return base + 1;               // Tăng đều ở giai đoạn dệt ghép trang phục
+      return Math.min(94, Number((base + 0.4).toFixed(1))); // Chậm dần tự nhiên ở bước tinh chỉnh cuối
+    });
+  }, 500);
+
+  return () => clearInterval(smoothTimer);
+}, [status, progress.percent]);
+
+/**
+ * Bước 6B: Cơ chế nhấn giữ (Press-and-Hold) để đối chiếu tức thời Ảnh Gốc vs Ảnh Đã Mặc Đồ AI
+ * Hỗ trợ đồng thời sự kiện Chuột (Desktop) và Cảm ứng (Mobile/Tablet)
+ */
+<div className="tryon-result-container">
+  <img
+    src={isComparing ? result.originalPersonImageUrl : result.outputImageUrl}
+    alt="Kết quả thử đồ ảo AI"
+  />
+  <button
+    type="button"
+    className="tryon-btn-compare"
+    onMouseDown={() => setIsComparing(true)}
+    onMouseUp={() => setIsComparing(false)}
+    onMouseLeave={() => setIsComparing(false)}
+    onTouchStart={() => setIsComparing(true)}
+    onTouchEnd={() => setIsComparing(false)}
+    onTouchCancel={() => setIsComparing(false)}
+  >
+    {isComparing ? 'Đang hiện ảnh gốc...' : 'Giữ để so sánh ảnh gốc'}
+  </button>
+</div>
+```
+
+---
+
+## 4. TỔNG HỢP CÁC TÍNH NĂNG TRÊN GIAO DIỆN ĐỂ TRÌNH BÀY TRONG BÁO CÁO
+
+| Thành phần giao diện | Chức năng & Ý nghĩa trải nghiệm người dùng (UX) |
+| :--- | :--- |
+| **3 Tab nguồn ảnh đầu vào** | `Tải ảnh từ máy` (kéo thả/chọn tệp), `Chụp ảnh trực tiếp` (WebRTC kèm khung căn dáng và nút đảo camera trước/sau), `Mẫu Studio có sẵn` (4 mẫu Nam/Nữ chuẩn tỷ lệ 3:4 mặc đồ trơn tối giản). |
+| **Bộ chọn Vùng thử trang phục** | Tự động nhận diện `Áo`, `Quần` hoặc `Váy/Đầm` dựa trên tên sản phẩm và cho phép khách hàng chuyển đổi thủ công. |
+| **Bộ chọn Chế độ thử đồ** | `Thử Nhanh` (`22 denoise steps` – ưu tiên tốc độ phản hồi) và `Nét HD Studio` (`32 denoise steps` – tăng cường độ sắc nét sợi vải, cổ áo và nếp gấp). |
+| **Khung đối chiếu ảnh đầu vào** | Hiển thị song song 2 khung `Ảnh của bạn` và `Sản phẩm shop` trước khi kích hoạt mô hình để khách kiểm tra lại bố cục. |
+| **Thanh tiến trình AI 4 chặng** | Hiển thị trực quan 4 mốc công đoạn (`Tối ưu ảnh` → `Kết nối GPU` → `May đo AI` → `Hoàn thiện`) kèm dải tiến trình mảnh dưới thanh tiêu đề và mẹo thời trang luân phiên. |
+| **Màn hình Kết quả & So sánh** | Tích hợp nút nhấn giữ xem `Before / After`, nút `Tải Ảnh HD Về Máy` và nút `Thử Lại Với Ảnh Khác`. |
+
+---
+
+## 5. CẤU HÌNH BIẾN MÔI TRƯỜNG (`.env`)
+
 ```env
-# Danh sách nhiều Token dự phòng (cách nhau bởi dấu phẩy) - Khuyên dùng cho Demo
-VITE_HF_TOKENS=hf_tokenChinh123,hf_tokenDuPhong456,hf_tokenDuPhong789
+# Danh sách các khóa Hugging Face cách nhau bởi dấu phẩy (hỗ trợ tự động đổi khóa khi hết hạn mức GPU)
+VITE_HF_TOKENS=hf_tokenChinh,hf_tokenDuPhong1,hf_tokenDuPhong2
 
-# Token đơn lẻ (fallback nếu không dùng VITE_HF_TOKENS)
-VITE_HF_TOKEN=hf_tokenChinh123
+# Khóa đơn mặc định (dùng khi không khai báo danh sách VITE_HF_TOKENS)
+VITE_HF_TOKEN=hf_tokenChinh
 
-# Cấu hình Space AI
+# Định danh không gian mô hình AI trên Hugging Face Spaces
 VITE_HF_SPACE=yisol/IDM-VTON
 VITE_HF_OOTD_SPACE=levihsu/OOTDiffusion
 ```
 
-#### Cách thức hoạt động của cơ chế Auto Token Failover:
-1. **Phát hiện lỗi thời gian thực**: Bắt chính xác các mã lỗi `429 (Too Many Requests)`, `ZeroGPU quota exceeded`, `Rate limit reached`, hoặc `401/Unauthorized`.
-2. **Thông báo trực quan trên giao diện**: Hiển thị thông báo tiến trình màu vàng:  
-   `⚠️ Token [hf_oyDh...OaBB] hết hạn mức GPU! Hệ thống đã tự động kích hoạt Token dự phòng #2 [hf_ab12...cd34].`
-3. **Tái kết nối tự động**: Xóa bộ đệm kết nối Client cũ, tạo kết nối mới với token tiếp theo và tiếp tục quá trình sinh ảnh mà người dùng không cần bấm lại nút.
-4. **Hiển thị số lượng Token đang hoạt động**: Huy hiệu `Token #1/3` hiển thị trên Header giúp bạn nắm rõ token nào đang chạy trong lúc thuyết trình.
-
-> [!WARNING]
-> **Quy tắc bảo mật quan trọng:**
-> 1. Tuyệt đối không commit file `.env` chứa token thật lên GitHub công khai (GitHub Secret Scanning sẽ chặn `git push`).
-> 2. Đưa `.env` vào file `.gitignore`.
-> 3. Trên môi trường Production (Vercel / Netlify / VPS), cấu hình `VITE_HF_TOKEN` trong phần **Environment Variables Settings** của nền tảng lưu trữ.
-
----
-
-## 7. ĐÁNH GIÁ HIỆU NĂNG VÀ HƯỚNG PHÁT TRIỂN TIẾP THEO
-
-### 7.1. Hiệu năng đạt được
-* **Tốc độ xử lý trung bình**: 25 - 45 giây / lần thử (phụ thuộc vào tình trạng hàng đợi GPU của Hugging Face ZeroGPU).
-* **Trọng lượng bundle bổ sung**: Nhờ Lazy Loading, bundle chính chỉ tăng thêm **~72 KB** khi mở tính năng thử đồ, hoàn toàn không ảnh hưởng đến tốc độ tải trang ban đầu của website.
-* **Chất lượng hiển thị**: Độ phân giải ảnh kết quả đạt mức cao (1024x768), tái tạo trung thực màu sắc và chất liệu vải của shop.
-
-### 7.2. Hướng phát triển trong tương lai
-1. **Phối đồ nhiều món cùng lúc (Multi-garment Mix & Match)**: Cho phép khách hàng chọn cùng lúc 1 áo + 1 quần + 1 áo khoác để AI phối trọn bộ trang phục (Outfit Studio).
-2. **Tùy chỉnh số đo 3 vòng 3D**: Tích hợp mô hình SMPL để khách hàng nhập chiều cao, cân nặng, vòng ngực, vòng eo để AI dựng hình người mẫu 3D tương ứng trước khi may đồ.
-3. **Private Dedicated GPU**: Triển khai Docker Container chứa mô hình IDM-VTON và OOTDiffusion trên hạ tầng GPU riêng (Nvidia A10G / A100) để hạ thời gian phản hồi xuống dưới 5 giây.
-
+> [!IMPORTANT]
+> **Lưu ý bảo mật:** Không đưa khóa `hf_...` thật lên kho mã nguồn công khai (file `.env` đã được loại trừ trong `.gitignore`). Khi triển khai thực tế, khai báo các biến `VITE_HF_TOKENS` trong phần *Environment Variables* của nền tảng lưu trữ.

@@ -37,7 +37,6 @@ const ORDER_STATUS_OPTIONS: { value: OrderStatus; label: string }[] = [
   { value: 'SHIPPING', label: 'Đang giao' },
   { value: 'DELIVERED', label: 'Đã giao' },
   { value: 'CANCELLED', label: 'Đã hủy' },
-  { value: 'SYSTEM_CANCELED', label: 'Hệ thống đã hủy' },
   { value: 'RETURNED', label: 'Đã trả hàng' },
 ];
 
@@ -46,8 +45,6 @@ const PAYMENT_STATUS_OPTIONS: { value: PaymentStatus; label: string }[] = [
   { value: 'PENDING_COD', label: 'Chờ thu COD' },
   { value: 'PAID', label: 'Đã thanh toán' },
   { value: 'FAILED', label: 'Thất bại' },
-  { value: 'EXPIRED', label: 'Hết hạn' },
-  { value: 'PARTIALLY_PAID', label: 'Thanh toán một phần' },
   { value: 'REFUNDED', label: 'Đã hoàn tiền' },
 ];
 
@@ -57,7 +54,6 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   SHIPPING: 'Đang giao',
   DELIVERED: 'Đã giao',
   CANCELLED: 'Đã hủy',
-  SYSTEM_CANCELED: 'Hệ thống đã hủy',
   RETURNED: 'Đã trả hàng',
 };
 
@@ -66,8 +62,6 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   PENDING_COD: 'Chờ thu COD',
   PAID: 'Đã thanh toán',
   FAILED: 'Thất bại',
-  EXPIRED: 'Hết hạn',
-  PARTIALLY_PAID: 'Thanh toán một phần',
   REFUNDED: 'Đã hoàn tiền',
 };
 
@@ -430,7 +424,7 @@ export default function AdminOrdersPage() {
                     {formatDateTime(order.createdAt)}
                   </td>
                   <td data-label="Trạng thái đơn">
-                    <span className={`${ui.status} ${order.orderStatus === 'DELIVERED' ? ui.statusSuccess : order.orderStatus === 'CANCELLED' || order.orderStatus === 'SYSTEM_CANCELED' ? ui.statusError : ui.statusDefault}`}>
+                    <span className={`${ui.status} ${order.orderStatus === 'DELIVERED' ? ui.statusSuccess : order.orderStatus === 'CANCELLED' ? ui.statusError : ui.statusDefault}`}>
                       <span />
                       {ORDER_STATUS_LABELS[order.orderStatus] || order.orderStatus}
                     </span>

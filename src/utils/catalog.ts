@@ -40,7 +40,7 @@ export function filterCatalog(products: ProductResponse[], categories: CategoryR
     if (filters.maxPrice !== undefined && product.basePrice > filters.maxPrice) return false;
     if (filters.newWithinDays !== undefined) {
       const created = Date.parse(product.createdAt || '');
-      const isNew = filters.newWithinDays === 30 && product.isNew !== undefined ? product.isNew
+      const isNew = filters.newWithinDays === 60 && product.isNew !== undefined ? product.isNew
         : Number.isFinite(created) && created <= now && created >= now - filters.newWithinDays * 86400000;
       if (!isNew) return false;
     }
