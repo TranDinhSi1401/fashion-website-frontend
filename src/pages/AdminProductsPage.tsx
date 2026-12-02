@@ -95,6 +95,7 @@ export default function AdminProductsPage() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    // [Khang] QUẢN LÝ SẢN PHẨM - tải danh sách có PHÂN TRANG + LỌC (GET /products/paged, chỉ ADMIN/STAFF)
     productService.getProductsPage({ ...applied, page, pageSize: PRODUCTS_PER_PAGE }, controller.signal)
       .then(r => {
         if (controller.signal.aborted) return;
@@ -117,6 +118,7 @@ export default function AdminProductsPage() {
     return () => controller.abort();
   }, [detailId, detailOpen]);
 
+  // [Khang] QUẢN LÝ SẢN PHẨM - LỌC: kiểm giá từ <= giá đến, về trang 0 rồi áp dụng điều kiện
   function applyFilters(e: FormEvent) {
     e.preventDefault();
     if (filters.minPrice && filters.maxPrice && Number(filters.minPrice) > Number(filters.maxPrice)) {
@@ -131,6 +133,7 @@ export default function AdminProductsPage() {
       inStock: filters.inStock === '' ? undefined : filters.inStock === 'true' });
   }
 
+  // [Khang] FORM SẢN PHẨM - mở form Thêm/Sửa; khi sửa thì tải lại sản phẩm mới nhất theo id
   const openForm = useCallback(async (product?: ProductResponse | number, target?: VariantTarget) => {
     const productId = typeof product === 'number' ? product : product?.id;
     setVariantTarget(target || null);
@@ -189,16 +192,19 @@ export default function AdminProductsPage() {
     setQuickNotice(`Đã thêm ${next.length - previousCount} biến thể; các màu/size đã tồn tại được giữ nguyên.`);
   }
 
+  // [Khang] NHẬP NHANH BIẾN THỂ - sinh lưới màu x size
   function generateQuick() {
     try { addQuickVariants(generateVariantGrid(variants, quickColors, quickSizes, Number(quickPrice || form.basePrice), Number(quickStock))); }
     catch (e) { setFormError(e instanceof Error ? e.message : 'Không tạo được biến thể'); }
   }
 
+  // [Khang] DÁN TỪ EXCEL - đọc 4 cột Màu, Size, Giá, Tồn kho thành các dòng biến thể
   function pasteVariants() {
     try { addQuickVariants(appendVariants(variants, parseVariantTable(pasteText))); setPasteText(''); }
     catch (e) { setFormError(e instanceof Error ? e.message : 'Dữ liệu dán không hợp lệ'); }
   }
 
+  // [Khang] LƯU SẢN PHẨM - kiểm tra form (danh mục, giá > 0, có biến thể và ảnh, không trùng màu/size) rồi gọi API
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (formLoading || saving || uploading) return;
@@ -216,6 +222,7 @@ export default function AdminProductsPage() {
       const payload = { ...form, name: form.name.trim(), basePrice: Number(form.basePrice),
         slug: form.slug.trim() || form.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
           .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') };
+      // [Khang] LƯU SẢN PHẨM - đang sửa => PUT /products/{id}, thêm mới => POST /products
       if (editing) await productService.updateProduct(editing.id, { ...payload, variants: variantInputs, images: usedImages });
       else await productService.createProduct({ ...payload, variants: variantInputs, images: usedImages });
       setModal(false); setNotice({ error: false, text: editing ? 'Đã cập nhật sản phẩm' : 'Đã tạo sản phẩm cùng ảnh và biến thể' });
@@ -224,6 +231,7 @@ export default function AdminProductsPage() {
     finally { setSaving(false); }
   }
 
+  // [Khang] UPLOAD ẢNH - chỉ nhận JPEG/PNG/WebP <= 5MB, gửi lên Cloudinary qua backend
   async function upload(file: File | undefined, index: number) {
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
@@ -235,6 +243,7 @@ export default function AdminProductsPage() {
     finally { setUploading(false); }
   }
 
+  // [Khang] XÓA SẢN PHẨM - chỉ ADMIN (isAdmin), có hộp xác nhận; backend là xóa mềm
   async function remove(product: ProductResponse) {
     if (!isAdmin || !window.confirm(`Xóa sản phẩm "${product.name}"?`)) return;
     try { await productService.deleteProduct(product.id); setReload(r => r + 1); setNotice({ error: false, text: 'Đã xóa sản phẩm' }); }
