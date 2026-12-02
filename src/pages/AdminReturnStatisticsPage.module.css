@@ -2,7 +2,13 @@
 
 .toolbar { composes: toolbar from './AdminProductStatisticsPage.module.css'; margin-bottom: 24px; }
 .periodNote { composes: periodNote from './AdminProductStatisticsPage.module.css'; }
-.backlogAlerts { margin-top: 24px; --alert-columns: 6; --alert-columns-tablet: 3; }
+.backlogAlerts {
+  margin-top: 24px;
+  --alert-columns: 6;
+  --alert-columns-tablet: 3;
+  --alert-item-padding: 16px 12px;
+  --alert-item-gap: 8px;
+}
 .overview { min-width: 0; margin-bottom: 24px; }
 .section { composes: panel from '../components/admin/AdminStatistics.module.css'; margin-bottom: 24px; }
 .sectionHeader { composes: panelHeading from '../components/admin/AdminStatistics.module.css'; }
@@ -96,14 +102,15 @@
 }
 
 .chartWrap {
+  position: relative;
   width: 100%;
   overflow-x: auto;
 }
 
 .chartWrap svg {
   width: 100%;
-  min-width: 700px;
-  height: 300px;
+  min-width: 680px;
+  height: auto;
   display: block;
 }
 
@@ -112,9 +119,72 @@
   stroke-width: 1;
 }
 
+.gridBaseline {
+  stroke: var(--border-medium, #d1d5db);
+  stroke-width: 1;
+}
+
+.yAxisLabel {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 .axisLabel {
   fill: var(--text-muted);
-  font-size: 10px;
+  font-size: 11px;
+}
+
+.hoverGuide {
+  pointer-events: none;
+}
+
+.chartHitArea {
+  cursor: crosshair;
+}
+
+.chartTooltip {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  z-index: 10;
+  min-width: 205px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--bg-dark, #111111);
+  color: var(--text-inverse, #ffffff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.chartTooltipLeft {
+  transform: translateX(0);
+}
+
+.chartTooltipRight {
+  transform: translateX(-100%);
+}
+
+.chartTooltipTitle {
+  font-weight: var(--fw-semibold);
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.chartTooltipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.chartTooltipRow strong {
+  color: #ffffff;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
 }
 
 .chartLegend {
@@ -151,7 +221,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .donutBlock {
@@ -206,13 +276,18 @@
 .discrepancyGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-auto-rows: 1fr;
+  gap: 16px;
+  height: 100%;
 }
 
 .discrepancyCard {
-  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
   border: 1px solid var(--border-light);
-  background: var(--bg-surface);
+  border-radius: var(--radius-card);
+  background: var(--bg-elevated);
 }
 
 .discrepancyCard span {
@@ -224,21 +299,21 @@
 
 .discrepancyCard strong {
   display: block;
-  margin: 10px 0 6px;
-  font-size: var(--fs-xl);
+  margin: 12px 0 0;
+  font-size: var(--fs-2xl, var(--fs-xl));
   font-variant-numeric: tabular-nums;
 }
 
 .discrepancyCard p {
-  margin: 0;
+  margin: auto 0 0;
+  padding-top: 14px;
   font-size: var(--fs-xs);
   color: var(--text-muted);
+  line-height: 1.5;
 }
 
 /* Inventory recovery */
-.recoveryCard {
-  padding: 16px 20px;
-  background: var(--bg-surface);
+.recoverySection {
   margin-bottom: 24px;
 }
 
@@ -248,7 +323,19 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.iconSuccess {
+  color: var(--status-success) !important;
+}
+
+.iconWarning {
+  color: var(--status-warning) !important;
+}
+
+.iconDanger {
+  color: var(--status-error) !important;
 }
 
 .recoveryTitle {

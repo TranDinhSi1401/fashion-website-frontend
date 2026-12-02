@@ -106,15 +106,15 @@ export default function AdminDormantReviewsPage() {
   return (
     <div className="container py-8 max-w-7xl">
       {/* Tiêu đề & Giới thiệu */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-line-light pb-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold uppercase tracking-wide text-content-primary">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="m-0 text-lg font-bold leading-tight text-content-primary sm:text-xl">
               Hồ Sơ Lưu Kho Quá 30 Ngày
             </h1>
             <Badge variant="warning">Chỉ dành cho Quản trị viên</Badge>
           </div>
-          <p className="text-sm text-content-secondary">
+          <p className="hidden">
             Rà soát và xử lý dứt điểm các kiện hàng hoàn đã về kho nhưng khách hàng không phản hồi
             phương án sau 30 ngày.
           </p>

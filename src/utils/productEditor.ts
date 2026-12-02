@@ -2,19 +2,24 @@ import type { ProductVariantInput } from '../types/product';
 
 export const DEFAULT_COLORS = ['Đen', 'Trắng', 'Xám', 'Be', 'Nâu', 'Xanh navy', 'Xanh dương', 'Xanh lá', 'Đỏ', 'Hồng', 'Vàng', 'Tím'];
 export const DEFAULT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'Freesize'];
-export const normalizeVariantSize = (size: string) => size.trim().toUpperCase().replace(/^2XL$/, 'XXL');
-export const variantKey = (v: Pick<ProductVariantInput, 'color' | 'size'>) => `${v.color.trim().toLocaleLowerCase('vi')}:${normalizeVariantSize(v.size)}`;
+export const normalizeVariantSize = (size: string) => (size ?? '').trim().toUpperCase().replace(/^2XL$/, 'XXL');
+export const variantKey = (v: Pick<ProductVariantInput, 'color' | 'size'>) => `${(v.color ?? '').trim().toLocaleLowerCase('vi')}:${normalizeVariantSize(v.size)}`;
 export function uniqueChoices(values: string[], size = false) {
   const seen = new Set<string>();
-  return values.map(v => size ? normalizeVariantSize(v) : v.trim()).filter(v => {
+  return values.map(v => size ? normalizeVariantSize(v) : (v ?? '').trim()).filter(v => {
     const key = v.toLocaleLowerCase('vi');
     if (!v || seen.has(key)) return false;
     seen.add(key); return true;
   });
 }
 
+const createClientId = () =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `v-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
 export function newVariant(price = 0): ProductVariantInput {
-  return { clientId: crypto.randomUUID(), color: '', size: '', price, stockQuantity: 0, isActive: true,
+  return { clientId: createClientId(), color: '', size: '', price, stockQuantity: 0, isActive: true,
     packageWeight: 200, packageLength: 20, packageWidth: 15, packageHeight: 3 };
 }
 

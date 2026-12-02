@@ -40,6 +40,37 @@ import { extractErrorMessage, formatDateVN, validateDateOfBirth } from '../utils
 import { cn } from '../utils/cn';
 import styles from './AdminPages.module.css';
 
+function UserAvatar({
+  src,
+  name,
+  alt,
+  imgClassName,
+  fallbackClassName,
+}: {
+  src?: string | null;
+  name?: string | null;
+  alt: string;
+  imgClassName: string;
+  fallbackClassName: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const initial = (name || alt || 'U').trim().charAt(0).toUpperCase() || 'U';
+
+  if (src && failedSrc !== src) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        referrerPolicy="no-referrer"
+        onError={() => setFailedSrc(src)}
+        className={imgClassName}
+      />
+    );
+  }
+
+  return <div className={fallbackClassName}>{initial}</div>;
+}
+
 export default function AdminUsersPage() {
   const { isAdmin } = useAuth();
   const [users, setUsers] = useState<UserResponse[]>([]);
@@ -745,17 +776,13 @@ export default function AdminUsersPage() {
                     className="flex items-center gap-3 cursor-pointer group flex-1 min-w-0"
                     onClick={() => handleOpenDetailModal(u)}
                   >
-                    {u.avt ? (
-                      <img
-                        src={u.avt}
-                        alt={u.username}
-                        className="w-12 h-12 rounded-full object-cover shrink-0 border border-line-light shadow-xs"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-base shrink-0">
-                        {(u.fullname || u.username || 'U')[0].toUpperCase()}
-                      </div>
-                    )}
+                    <UserAvatar
+                      src={u.avt}
+                      name={u.fullname || u.username}
+                      alt={u.username}
+                      imgClassName="w-12 h-12 rounded-full object-cover shrink-0 border border-line-light shadow-xs"
+                      fallbackClassName="w-12 h-12 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-base shrink-0"
+                    />
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-content-primary group-hover:text-accent-gold transition-colors truncate">
                         {u.fullname || u.username}
@@ -863,17 +890,13 @@ export default function AdminUsersPage() {
                         onClick={() => handleOpenDetailModal(u)}
                         title="Bấm để xem chi tiết người dùng"
                       >
-                        {u.avt ? (
-                          <img
-                            src={u.avt}
-                            alt={u.username}
-                            className="w-8 h-8 rounded-full object-cover shrink-0 border border-line-light"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-[0.8rem] shrink-0">
-                            {(u.fullname || u.username || 'U')[0].toUpperCase()}
-                          </div>
-                        )}
+                        <UserAvatar
+                          src={u.avt}
+                          name={u.fullname || u.username}
+                          alt={u.username}
+                          imgClassName="w-8 h-8 rounded-full object-cover shrink-0 border border-line-light"
+                          fallbackClassName="w-8 h-8 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-[0.8rem] shrink-0"
+                        />
                         <div>
                           <div className="font-semibold text-content-primary group-hover:text-accent-gold transition-colors">
                             {u.fullname || u.username}
@@ -1024,17 +1047,13 @@ export default function AdminUsersPage() {
             <div className="relative overflow-hidden p-4 sm:p-5 bg-gradient-to-r from-surface to-surface-body border border-line-light rounded-sm shadow-xs">
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                 <div className="relative shrink-0">
-                  {detailUser.avt ? (
-                    <img
-                      src={detailUser.avt}
-                      alt={detailUser.username}
-                      className="w-20 h-20 rounded-full object-cover border-2 border-accent-gold shadow-md"
-                    />
-                  ) : (
-                    <div className="w-20 h-20 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-2xl border-2 border-line-light shadow-md">
-                      {(detailUser.fullname || detailUser.username || 'U')[0].toUpperCase()}
-                    </div>
-                  )}
+                  <UserAvatar
+                    src={detailUser.avt}
+                    name={detailUser.fullname || detailUser.username}
+                    alt={detailUser.username}
+                    imgClassName="w-20 h-20 rounded-full object-cover border-2 border-accent-gold shadow-md"
+                    fallbackClassName="w-20 h-20 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-2xl border-2 border-line-light shadow-md"
+                  />
                   <div className="absolute -bottom-1 -right-1 bg-surface-body border border-line-light rounded-full p-1 shadow-xs">
                     <UserIcon size={14} className="text-accent-gold" />
                   </div>
@@ -1342,17 +1361,13 @@ export default function AdminUsersPage() {
           {/* Luxury Avatar Upload Section */}
           <div className="p-4 bg-gradient-to-r from-surface to-surface-body border border-accent-gold/30 rounded-sm shadow-xs flex items-center gap-4">
             <div className="relative shrink-0">
-              {avatarPreview ? (
-                <img
-                  src={avatarPreview}
-                  alt="Ảnh đại diện"
-                  className="w-16 h-16 rounded-full object-cover border-2 border-accent-gold shadow-md"
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-xl border-2 border-accent-gold/40 shadow-sm">
-                  {(formData.fullname || formData.username || 'U')[0]?.toUpperCase() || 'U'}
-                </div>
-              )}
+              <UserAvatar
+                src={avatarPreview}
+                name={formData.fullname || formData.username}
+                alt="Ảnh đại diện"
+                imgClassName="w-16 h-16 rounded-full object-cover border-2 border-accent-gold shadow-md"
+                fallbackClassName="w-16 h-16 rounded-full bg-surface-dark text-content-inverse flex items-center justify-center font-bold text-xl border-2 border-accent-gold/40 shadow-sm"
+              />
               <div className="absolute -bottom-1 -right-1 bg-surface-body border border-accent-gold/30 rounded-full p-1 shadow-xs">
                 <Camera size={13} className="text-accent-gold" />
               </div>

@@ -89,27 +89,57 @@
 .chartTicks span:first-child { transform: none; }
 .chartTicks span:last-child { transform: translateX(-100%); }
 
-.chartRows { margin: 0; padding: 0; list-style: none; }
-.chartRow { align-items: center; row-gap: 5px; padding-block: 8px; }
-.chartRow + .chartRow { border-top: 1px solid var(--border-light); }
+.chartBody {
+  position: relative;
+}
+
+.chartOverlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--chart-columns);
+  column-gap: 14px;
+  pointer-events: none;
+}
+
+.chartOverlayTrack {
+  position: relative;
+  grid-column: 2;
+  height: 100%;
+  background-image: linear-gradient(to right, rgba(17, 17, 17, 0.05) 1px, transparent 1px);
+  background-size: 25% 100%;
+  border-inline-end: 1px solid rgba(17, 17, 17, 0.05);
+}
+
+.chartRows { position: relative; margin: 0; padding: 6px 0 0; list-style: none; }
+.chartRow { align-items: center; row-gap: 5px; padding-block: 7px; border-radius: 6px; transition: background 0.15s ease; }
+.chartRow:hover { background: rgba(17, 17, 17, 0.025); }
 
 .chartProductCell {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
 }
 
 .chartRank {
   flex: 0 0 auto;
-  min-width: 30px;
-  padding: 3px 5px;
+  min-width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
   background: var(--bg-surface);
-  color: var(--text-primary);
+  color: var(--text-secondary);
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
-  text-align: center;
+}
+
+.chartRank[data-top='1'] {
+  background: rgba(197, 160, 89, 0.18);
+  color: #8f6b20;
 }
 
 .chartProductInfo { min-width: 0; display: grid; gap: 2px; }
@@ -123,24 +153,25 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 32px;
-  background-image: linear-gradient(to right, var(--border-light) 1px, transparent 1px);
-  background-size: 25% 100%;
-  border-inline-end: 1px solid var(--border-light);
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(17, 17, 17, 0.04);
+  overflow: hidden;
 }
 
 .chartValue { color: var(--text-primary); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; text-align: right; }
 .chartValue[data-movement='up'] { color: var(--status-success); }
 .chartValue[data-movement='down'] { color: var(--status-error); }
-.salesBar { height: 14px; background: var(--color-accent-gold); }
-.salesBarKey { background: var(--color-accent-gold); }
+.salesBar { height: 100%; border-radius: 4px; background: var(--color-accent-gold); transition: width 0.25s ease; }
+.salesBarKey { border-radius: 2px; background: var(--color-accent-gold); }
 .averageKey { height: 0; border-top: 2px dashed var(--text-secondary); }
-.averageMarker { position: absolute; inset-block: 0; width: 0; border-inline-start: 2px dashed var(--text-primary); pointer-events: none; }
+.averageMarker { position: absolute; inset-block: 0; width: 0; border-inline-start: 1.5px dashed rgba(17, 17, 17, 0.45); pointer-events: none; z-index: 1; }
 .rankNotice { margin: 0 0 12px; color: var(--text-secondary); font-size: var(--fs-xs); }
 
 @media (max-width: 640px) {
   .salesChart { --chart-columns: minmax(0, 1fr) 3.75rem; }
   .chartTicks { grid-column: 1; }
+  .chartOverlayTrack { grid-column: 1; }
   .chartTicks span:nth-child(even) { display: none; }
   .chartProductCell { grid-column: 1 / -1; }
 }

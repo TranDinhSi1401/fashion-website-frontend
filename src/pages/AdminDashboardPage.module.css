@@ -20,7 +20,8 @@
 .featured .metricLine[data-trend='down'] > strong, .featured .comparisonBad { color: #ff8c97; }
 .featured .comparisonNeutral { color: var(--text-disabled); }
 .featured { composes: featured from '../components/admin/AdminStatistics.module.css'; }
-.chartPanel { composes: panel from '../components/admin/AdminStatistics.module.css'; margin-bottom: 24px; }
+.chartsRow { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px; margin-bottom: 24px; align-items: stretch; }
+.chartPanel { composes: panel from '../components/admin/AdminStatistics.module.css'; margin-bottom: 0; display: flex; flex-direction: column; }
 .chartPanel { padding: 18px 24px; }
 .chartPanel > .panelHeading { margin-bottom: 10px; }
 .chartPeriods { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -34,8 +35,8 @@
 .cardLabel { composes: metricLabel from '../components/admin/AdminStatistics.module.css'; }
 .panelHeading { composes: panelHeading from '../components/admin/AdminStatistics.module.css'; }
 .periodLabel { border: 1px solid var(--border-light); background: var(--bg-surface); padding: 7px 10px; color: var(--text-secondary); font-size: var(--fs-xs); }
-.chartWrap { width: 100%; overflow-x: auto; }
-.chartWrap svg { display: block; width: 100%; min-width: 700px; height: 220px; }
+.chartWrap { width: 100%; overflow-x: auto; margin-top: auto; }
+.chartWrap svg { display: block; width: 100%; min-width: 520px; height: 220px; }
 .gridLine { stroke: var(--border-light); stroke-width: 1; }
 .grossBar { fill: var(--color-accent-gold); }
 .netBar { fill: var(--status-success); }
@@ -50,8 +51,8 @@
 .grossLegend { background: var(--color-accent-gold); }
 .netLegend { background: var(--status-success); }
 .detailsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; }
-.statusChart { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
-.statusPie { width: 190px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
+.statusChart { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.statusPie { width: 165px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
 .statusPieCenter { width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--bg-elevated); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-secondary); font-size: var(--fs-xs); }
 .statusPieCenter strong { color: var(--text-primary); font-size: var(--fs-xl); }
 .statusLegend { flex: 1 1 180px; min-width: 0; display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
@@ -71,6 +72,7 @@
   .staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboardCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboardCards.staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chartsRow { grid-template-columns: minmax(0, 1fr); }
   .detailsGrid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
