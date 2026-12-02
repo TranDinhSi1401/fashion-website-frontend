@@ -7,9 +7,9 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 export default function Footer() {
   return (
-    <footer className="mt-auto w-full bg-surface-dark pb-8 pt-16 text-content-inverse">
-      <div className="mx-auto max-w-container px-6">
-        <div className="mb-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+    <footer className="mt-auto w-full bg-surface-dark pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-12 sm:pt-16 text-content-inverse">
+      <div className="mx-auto max-w-container px-4 sm:px-6">
+        <div className="mb-10 sm:mb-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Col 1: Brand story */}
           <div>
             <h4 className="mb-5 text-base font-semibold uppercase tracking-wide text-content-inverse">

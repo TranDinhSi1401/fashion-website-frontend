@@ -3,6 +3,14 @@
   transition: var(--transition-fast);
 }
 
+@media (max-width: 767px) {
+  .footerLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 .footerLink:hover {
   color: var(--text-inverse);
   transform: translateX(4px);
