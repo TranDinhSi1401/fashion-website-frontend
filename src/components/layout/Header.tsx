@@ -219,7 +219,7 @@ export default function Header() {
               ref={mobileMenuTriggerRef}
               type="button"
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-full text-white hover:bg-white/10 lg:hidden',
+                'flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white hover:bg-white/10 lg:hidden',
                 styles.hamburger
               )}
               onClick={() => {
