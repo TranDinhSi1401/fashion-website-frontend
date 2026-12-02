@@ -12,8 +12,10 @@
 .titleGroup p { margin: 5px 0 0; color: var(--text-muted); font-size: var(--fs-xs); }
 .liveLabel { display: flex; align-items: center; gap: 7px; color: var(--text-muted); font-size: var(--fs-xs); white-space: nowrap; }
 .liveLabel > span { width: 6px; height: 6px; background: var(--status-success); border-radius: var(--radius-full); }
-.filters { background: var(--bg-surface); border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); padding: 20px 26px 0; }
-.primaryFilters { display: grid; grid-template-columns: minmax(220px, 1.6fr) 1fr 1fr auto; gap: 16px; align-items: end; }
+.filters { background: var(--bg-surface); border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); padding: 20px 26px; }
+.primaryFilters { display: grid; grid-template-columns: minmax(180px, 1.6fr) minmax(120px, 1fr) minmax(120px, 1fr) auto auto; gap: 16px; align-items: end; }
+.filterActions { display: flex; align-items: center; gap: 16px; min-height: var(--input-height); white-space: nowrap; }
+.activeFilters { margin: 12px 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
 .filterToggle { display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--input-height); border: 1px solid var(--border-default); border-radius: var(--radius-btn); padding: 0 13px; font-size: var(--fs-xs); font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: var(--tracking-wide); color: var(--text-secondary); background: var(--bg-body); white-space: nowrap; }
 .filterToggle:hover, .filterToggleActive { background: var(--bg-surface); border-color: var(--color-accent-gold); color: var(--color-accent-gold); }
 .filterToggleActive > svg:last-child { transform: rotate(180deg); }
@@ -39,18 +41,19 @@
 .productCell:hover strong { color: var(--color-accent-gold); }
 .productInfo > span { display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--text-muted); }
 .productInfo i { width: 3px; height: 3px; background: var(--text-muted); border-radius: var(--radius-full); }
-.category { background: var(--bg-surface); border: 1px solid var(--border-light); color: var(--text-muted); font-size: var(--fs-xs); padding: 5px 8px; border-radius: var(--radius-sm); display: inline-block; white-space: nowrap; }
+.category { background: var(--bg-surface); border: 1px solid var(--border-light); color: var(--text-muted); font-size: var(--fs-xs); padding: 5px 8px; border-radius: var(--radius-sm); display: inline-flex; width: 150px; max-width: 100%; min-height: 34px; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; }
 .price { min-width: 130px; font-size: var(--fs-sm); color: var(--text-secondary); }
 .price del { font-size: var(--fs-xs); }
 .stock { font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .stockEmpty { color: var(--status-error); }
 .stockNote { display: block; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 3px; white-space: nowrap; }
-.status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 500; padding: 5px 8px; border-radius: var(--radius-sm); white-space: nowrap; }
-.status > span { width: 5px; height: 5px; border-radius: var(--radius-full); background: currentColor; }
-.statusActive { background: var(--bg-surface); color: var(--status-success); }
+.status { display: inline-flex; align-items: center; height: 22px; font-size: 11px; font-weight: var(--fw-bold); padding: 0 8px; border-radius: var(--radius-sm); white-space: nowrap; text-transform: uppercase; letter-spacing: var(--tracking-wide); }
+.status > span { display: none; }
+.statusActive { background: rgba(31, 139, 76, 0.1); color: var(--status-success); }
 .statusHidden { background: var(--bg-surface); color: var(--text-muted); }
 .rowActions { display: flex; gap: 5px; }
-.rowActions button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-btn); background: var(--bg-body); color: var(--text-muted); }
+.rowActions button, .iconAction { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-btn); background: var(--bg-body); color: var(--text-muted); cursor: pointer; }
+.iconAction:hover { background: var(--bg-surface); color: var(--color-accent-gold); border-color: rgba(197, 160, 89, 0.24); }
 .rowActions button:hover { background: var(--bg-surface); color: var(--color-accent-gold); border-color: rgba(197, 160, 89, 0.24); }
 .rowActions .deleteAction:hover { background: var(--bg-surface); border-color: rgba(208, 2, 27, 0.24); color: var(--status-error); }
 .emptyState { display: flex; align-items: center; flex-direction: column; gap: 10px; padding: 65px 20px; color: var(--text-muted); }
@@ -65,9 +68,11 @@
 .pageButtons button:disabled { opacity: .35; cursor: not-allowed; }
 .pageButtons > span { padding: 0 8px; font-weight: 600; color: var(--text-secondary); }
 .pageButtons small { font-size: inherit; font-weight: 400; color: var(--text-muted); }
-@media (max-width: 1100px) { .primaryFilters { grid-template-columns: 1.5fr 1fr; } .filterToggle { justify-self: start; } .table { min-width: 960px; } .liveLabel { display: none; } }
+@media (max-width: 1200px) { .primaryFilters { grid-template-columns: 1.5fr 1fr; } .filterToggle { justify-self: start; } .table { min-width: 960px; } .liveLabel { display: none; } }
 @media (max-width: 640px) { .listHeading { padding: 20px 16px; } .titleGroup p { line-height: 1.6; } .titleLine h2 { font-size: var(--fs-md); } .sectionIcon { display: none; } .filters { padding: 16px 16px 0; } .primaryFilters { grid-template-columns: 1fr 1fr; gap: 12px; } .primaryFilters > :first-child { grid-column: 1/-1; } .filterToggle { grid-column: 1/-1; } .advancedFilters { grid-template-columns: 1fr 1fr; gap: 12px; } .filterFooter { align-items: flex-start; flex-direction: column; } .filterFooter > div { width: 100%; justify-content: space-between; } .pagination { padding: 16px; flex-direction: column; align-items: stretch; } .pageControls { justify-content: space-between; } .workspace { border-radius: var(--radius-none); } }
 @media (max-width: 640px) {
+  .filters { padding-bottom: 16px; }
+  .filterActions { grid-column: 1 / -1; justify-content: flex-end; }
   .table { min-width: 0; display: block; }
   .table thead { display: none; }
   .table tbody { display: block; padding: 0 16px; }

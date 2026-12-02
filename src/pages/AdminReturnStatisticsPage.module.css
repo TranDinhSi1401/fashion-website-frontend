@@ -1,46 +1,11 @@
-.page:global(.container) {
-  max-width: var(--container-max-width);
-}
+.page { composes: page from '../components/admin/AdminStatistics.module.css'; }
 
-.toolbar {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(340px, 500px) auto;
-  align-items: end;
-  gap: 12px 16px;
-  margin-bottom: 24px;
-}
-
-.dateFields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.filterError {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--status-error);
-  font-size: var(--fs-xs);
-}
-
-.section {
-  min-width: 0;
-  margin-bottom: 24px;
-  padding: 24px;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-card);
-  background: var(--bg-elevated);
-}
-
-.sectionHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
+.toolbar { composes: toolbar from './AdminProductStatisticsPage.module.css'; margin-bottom: 24px; }
+.periodNote { composes: periodNote from './AdminProductStatisticsPage.module.css'; }
+.backlogAlerts { margin-top: 24px; --alert-columns: 6; --alert-columns-tablet: 3; }
+.overview { min-width: 0; margin-bottom: 24px; }
+.section { composes: panel from '../components/admin/AdminStatistics.module.css'; margin-bottom: 24px; }
+.sectionHeader { composes: panelHeading from '../components/admin/AdminStatistics.module.css'; }
 
 .sectionTitleWrap {
   display: flex;
@@ -54,35 +19,8 @@
   flex-shrink: 0;
 }
 
-.sectionHeader h2 {
-  margin: 0 0 4px;
-  font-size: var(--fs-base);
-  font-weight: var(--fw-bold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  color: var(--text-primary);
-}
-
-.sectionHeader p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-}
-
-.sectionError {
-  padding: 14px 16px;
-  border-left: 3px solid var(--status-error);
-  background: rgba(208, 2, 27, 0.08);
-  color: var(--status-error);
-  font-size: var(--fs-sm);
-}
-
-.sectionMessage {
-  padding: 28px 12px;
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-}
+.sectionError { composes: error from '../components/admin/AdminStatistics.module.css'; }
+.sectionMessage { composes: message from '../components/admin/AdminStatistics.module.css'; }
 
 /* KPI Grid */
 .kpiGrid4 {
@@ -97,57 +35,28 @@
   gap: 16px;
 }
 
-.kpiCard {
-  display: block;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--border-light);
+.kpiCard { composes: card from '../components/admin/AdminStatistics.module.css'; display: block; text-decoration: none; transition: var(--transition-fast); }
+.kpiFeatured { composes: featured from '../components/admin/AdminStatistics.module.css'; }
+
+.kpiCard.kpiWarning {
   background: var(--bg-elevated);
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: var(--transition-fast);
 }
 
-.kpiFeatured {
-  background: var(--bg-dark);
-  border-color: var(--bg-dark);
-  color: var(--text-inverse);
-}
-
-.kpiWarning {
-  border-color: var(--status-warning);
-  background: rgba(230, 126, 34, 0.06);
-}
-
-.kpiDanger {
-  border-color: rgba(208, 2, 27, 0.45);
-  background: rgba(208, 2, 27, 0.06);
+.kpiCard.kpiDanger {
+  background: var(--bg-elevated);
   cursor: pointer;
 }
 
-.kpiDanger:hover {
+.kpiCard.kpiDanger:hover {
   border-color: var(--status-error);
-  background: rgba(208, 2, 27, 0.11);
 }
 
-.kpiShipAlert {
+.kpiCard.kpiShipAlert {
   border-color: rgba(230, 126, 34, 0.55);
   background: rgba(230, 126, 34, 0.06);
 }
 
-.kpiLabel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-}
-
-.kpiLabel svg {
-  color: var(--color-accent-gold);
-  flex-shrink: 0;
-}
+.kpiLabel { composes: metricLabel from '../components/admin/AdminStatistics.module.css'; }
 
 .kpiDanger .kpiLabel svg,
 .kpiDanger strong {
@@ -164,42 +73,6 @@
   color: var(--status-warning);
 }
 
-.kpiCard > strong {
-  display: block;
-  margin: 14px 0 6px;
-  font-size: var(--fs-xl);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-.kpiCard p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-}
-
-.kpiFeatured p {
-  color: var(--text-disabled);
-}
-
-/* Live Backlog Bar */
-.backlogWrap {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-light);
-}
-
-.backlogHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
 .backlogTitle {
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
@@ -208,112 +81,11 @@
   color: var(--text-secondary);
 }
 
-.dormantBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 1px solid rgba(230, 126, 34, 0.45);
-  background: rgba(230, 126, 34, 0.08);
-  color: var(--status-warning);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  text-decoration: none;
-}
-
-a.dormantBadge:hover {
-  background: rgba(230, 126, 34, 0.16);
-}
-
-.backlogFlow {
-  display: flex;
-  align-items: stretch;
-  gap: 6px;
-  flex-wrap: nowrap;
-}
-
-.backlogStep {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.backlogPill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 100%;
-  white-space: normal;
-  line-height: 1.3;
-  padding: 8px 10px;
-  border: 1px solid var(--border-light);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-medium);
-  text-decoration: none;
-  transition: var(--transition-fast);
-}
-
-.backlogPill > span {
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-.backlogPill:hover {
-  border-color: var(--color-primary);
-  background: var(--bg-elevated);
-}
-
-.backlogPill strong {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  min-width: 24px;
-  height: 22px;
-  padding: 0 7px;
-  background: var(--bg-dark);
-  color: var(--text-inverse);
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.flowArrow {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
 /* Segmented period buttons */
 .segmented {
-  display: inline-flex;
-  border: 1px solid var(--border-default);
-  background: var(--bg-surface);
-}
-
-.segmentBtn {
-  border: none;
-  background: transparent;
-  padding: 8px 14px;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: var(--transition-fast);
-}
-
-.segmentBtn + .segmentBtn {
-  border-left: 1px solid var(--border-default);
-}
-
-.segmentActive {
-  background: var(--bg-dark);
-  color: var(--text-inverse);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* Financial Combo Chart */
@@ -465,10 +237,9 @@ a.dormantBadge:hover {
 
 /* Inventory recovery */
 .recoveryCard {
-  padding: 20px;
-  border: 1px solid var(--border-light);
+  padding: 16px 20px;
   background: var(--bg-surface);
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .recoveryHeader {
@@ -477,7 +248,7 @@ a.dormantBadge:hover {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .recoveryTitle {
@@ -496,9 +267,7 @@ a.dormantBadge:hover {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  border: 1px solid rgba(31, 139, 76, 0.35);
-  background: rgba(31, 139, 76, 0.08);
+  padding: 0;
   font-size: var(--fs-xs);
   color: var(--text-secondary);
 }
@@ -513,14 +282,12 @@ a.dormantBadge:hover {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 0;
 }
 
 .recoveryItem {
-  padding: 14px 16px;
-  border: 1px solid var(--border-light);
-  border-top-width: 3px;
-  background: var(--bg-elevated);
+  padding: 2px 12px;
+  border-left: 3px solid var(--border-light);
 }
 
 .recoveryItem span {
@@ -532,7 +299,7 @@ a.dormantBadge:hover {
 
 .recoveryItem strong {
   display: block;
-  margin: 8px 0 4px;
+  margin: 2px 0;
   font-size: var(--fs-lg);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -545,15 +312,15 @@ a.dormantBadge:hover {
 }
 
 .recoveryRestocked {
-  border-top-color: var(--status-success);
+  border-left-color: var(--status-success);
 }
 
 .recoveryPending {
-  border-top-color: var(--status-warning);
+  border-left-color: var(--status-warning);
 }
 
 .recoveryWriteOff {
-  border-top-color: var(--status-error);
+  border-left-color: var(--status-error);
 }
 
 .recoveryWriteOff p {
@@ -561,6 +328,7 @@ a.dormantBadge:hover {
 }
 
 .stackedTrack {
+  margin-top: 14px;
   display: flex;
   width: 100%;
   height: 10px;
@@ -601,7 +369,7 @@ a.dormantBadge:hover {
 }
 
 .controlSelect {
-  width: 180px;
+  width: 130px;
 }
 
 /* Tables */
@@ -610,29 +378,9 @@ a.dormantBadge:hover {
   overflow-x: auto;
 }
 
-.dataTable {
-  width: 100%;
-  min-width: 720px;
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-}
+.dataTable { composes: table from '../components/admin/AdminStatistics.module.css'; min-width: 720px; }
 
-.dataTable th,
-.dataTable td {
-  padding: 12px 10px;
-  border-bottom: 1px solid var(--border-light);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.dataTable th {
-  font-size: var(--fs-xs);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
-  color: var(--text-muted);
-  font-weight: var(--fw-semibold);
-  background: var(--bg-surface);
-}
+.dataTable td { vertical-align: middle; }
 
 .numCell {
   text-align: right !important;
@@ -806,38 +554,15 @@ a.dormantBadge:hover {
 }
 
 /* Customer Risks */
-.infoBanner {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  border-left: 3px solid var(--color-accent-gold);
-  background: rgba(197, 160, 89, 0.1);
-  color: var(--text-primary);
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-}
-
 .riskToolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
 }
 
-.riskFilterGroup {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.riskFilterLabel {
+.riskCount {
   font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
   color: var(--text-secondary);
 }
 
@@ -865,10 +590,7 @@ a.dormantBadge:hover {
   gap: 6px;
 }
 
-@media (max-width: 1100px) {
-  .toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
+@media (max-width: 1250px) {
   .kpiGrid4,
   .kpiGrid3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -885,20 +607,10 @@ a.dormantBadge:hover {
 }
 
 @media (max-width: 700px) {
-  .toolbar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .toolbar > button {
-    justify-self: start;
-  }
-  .dateFields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .section {
-    padding: 16px;
-  }
   .kpiGrid4,
-  .kpiGrid3,
+  .kpiGrid3 {
+    gap: 12px;
+  }
   .recoveryGrid,
   .discrepancyGrid,
   .timeline5 {
@@ -911,10 +623,6 @@ a.dormantBadge:hover {
     grid-column: 1 / -1;
     order: 3;
   }
-  .backlogFlow {
-    flex-wrap: wrap;
-  }
-  .backlogStep {
-    flex: 1 1 calc(50% - 6px);
-  }
 }
+
+.headerActions { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 100%; }

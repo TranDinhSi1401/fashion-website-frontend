@@ -1,76 +1,81 @@
-.page:global(.container) { max-width: var(--container-max-width); }
-.toolbar { position: relative; display: grid; grid-template-columns: minmax(360px, 520px) 180px auto; align-items: end; gap: 12px; margin-bottom: 24px; }
-.dateFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.filterError { grid-column: 1 / -1; margin: 0; color: var(--status-error); font-size: var(--fs-xs); }
+.page { composes: page from '../components/admin/AdminStatistics.module.css'; }
+.toolbar { composes: toolbar from './AdminProductStatisticsPage.module.css'; margin-bottom: 24px; }
+.headerActions { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 100%; }
+.chartPeriod { width: 150px; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
 .staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dashboardCards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dashboardCards.staffCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .staffPriorities { margin-bottom: 24px; }
-.card, .chartPanel, .panel { min-width: 0; border: 1px solid var(--border-light); border-radius: var(--radius-card); background: var(--bg-elevated); }
-.card { padding: 22px; }
-.featured { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-light); }
-.staffSuccessCard { background: rgba(31, 139, 76, .08); border-color: rgba(31, 139, 76, .2); }
-.staffWarningCard { background: rgba(197, 160, 89, .12); border-color: rgba(197, 160, 89, .24); }
-.staffErrorCard { background: rgba(208, 2, 27, .08); border-color: rgba(208, 2, 27, .2); }
+.card { composes: card from '../components/admin/AdminStatistics.module.css'; container-type: inline-size; }
+.metricValue { composes: metricValue from '../components/admin/AdminStatistics.module.css'; }
+.metricLine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 14px 0 6px; }
+.metricLine > .metricValue { min-width: 0; margin: 0; }
+.metricLine > .currencyValue { font-size: clamp(1rem, 11cqi, var(--fs-2xl)); }
+.metricMeta small { display: block; margin-top: 3px; color: var(--text-muted); font-size: inherit; }
+.featured .metricMeta small { color: inherit; }
+.metricLine[data-trend='up'] > strong { color: var(--status-success); }
+.metricLine[data-trend='down'] > strong { color: var(--status-error); }
+.featured .metricLine[data-trend='up'] > strong, .featured .comparisonGood { color: #7ee2a8; }
+.featured .metricLine[data-trend='down'] > strong, .featured .comparisonBad { color: #ff8c97; }
+.featured .comparisonNeutral { color: var(--text-disabled); }
+.featured { composes: featured from '../components/admin/AdminStatistics.module.css'; }
+.chartPanel { composes: panel from '../components/admin/AdminStatistics.module.css'; margin-bottom: 24px; }
+.chartPanel { padding: 18px 24px; }
+.chartPanel > .panelHeading { margin-bottom: 10px; }
+.chartPeriods { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel { composes: panel from '../components/admin/AdminStatistics.module.css'; }
+.card.staffSuccessCard { background: rgba(31, 139, 76, .08); border-color: rgba(31, 139, 76, .2); }
+.card.staffWarningCard { background: rgba(197, 160, 89, .12); border-color: rgba(197, 160, 89, .24); }
+.card.staffErrorCard { background: rgba(208, 2, 27, .08); border-color: rgba(208, 2, 27, .2); }
 .cardLink { display: block; color: inherit; text-decoration: none; transition: border-color var(--transition-fast); }
 .cardLink:hover { border-color: var(--color-accent-gold); }
 .cardLink:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 2px; }
-.cardLabel { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
-.cardLabel svg { color: var(--color-accent-gold); }
-.card > strong { display: block; margin: 18px 0 8px; font-size: var(--fs-xl); line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.card p { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
-.featured p { color: var(--text-muted); }
-.chartPanel { padding: 24px; margin-bottom: 24px; }
-.panelHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.panelHeading h2 { margin: 0 0 6px; font-size: var(--fs-base); text-transform: uppercase; letter-spacing: var(--tracking-wider); }
-.panelHeading p { margin: 0; color: var(--text-muted); font-size: var(--fs-xs); }
+.cardLabel { composes: metricLabel from '../components/admin/AdminStatistics.module.css'; }
+.panelHeading { composes: panelHeading from '../components/admin/AdminStatistics.module.css'; }
 .periodLabel { border: 1px solid var(--border-light); background: var(--bg-surface); padding: 7px 10px; color: var(--text-secondary); font-size: var(--fs-xs); }
 .chartWrap { width: 100%; overflow-x: auto; }
-.chartWrap svg { width: 100%; min-width: 700px; height: 280px; }
+.chartWrap svg { display: block; width: 100%; min-width: 700px; height: 220px; }
 .gridLine { stroke: var(--border-light); stroke-width: 1; }
 .grossBar { fill: var(--color-accent-gold); }
 .netBar { fill: var(--status-success); }
-.axisLabel { fill: var(--text-muted); font-size: 10px; }
+.axisLabel { fill: var(--text-secondary); font-size: 13px; }
 .comparison { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); line-height: 1.4; }
 .comparisonGood { color: var(--status-success); }
 .comparisonBad { color: var(--status-error); }
 .comparisonNeutral { color: var(--text-muted); }
-.chartLegend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; color: var(--text-secondary); font-size: var(--fs-xs); }
+.chartLegend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 4px; color: var(--text-secondary); font-size: var(--fs-xs); }
 .chartLegend span { display: inline-flex; align-items: center; gap: 7px; }
 .chartLegend i { display: inline-block; width: 18px; height: 3px; }
 .grossLegend { background: var(--color-accent-gold); }
 .netLegend { background: var(--status-success); }
 .detailsGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; }
-.panel { padding: 24px; }
-.statusList { display: grid; gap: 14px; }
-.statusRow { display: grid; grid-template-columns: minmax(120px, 1fr) 70px; gap: 8px 12px; align-items: center; font-size: var(--fs-sm); }
-.statusRow strong { text-align: right; font-variant-numeric: tabular-nums; }
-.track { grid-column: 1 / -1; height: 5px; background: var(--bg-surface); overflow: hidden; }
-.track > div { height: 100%; background: var(--color-accent-gold); }
+.statusChart { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+.statusPie { width: 190px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
+.statusPieCenter { width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--bg-elevated); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-secondary); font-size: var(--fs-xs); }
+.statusPieCenter strong { color: var(--text-primary); font-size: var(--fs-xl); }
+.statusLegend { flex: 1 1 180px; min-width: 0; display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.statusLegend li { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: var(--fs-xs); }
+.statusLegend strong { font-variant-numeric: tabular-nums; }
+.statusLegendLabel { display: inline-flex; align-items: center; gap: 8px; }
+.statusLegendLabel i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .paymentColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .paymentColumns h3 { margin: 0 0 10px; color: var(--text-secondary); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--tracking-wider); }
 .metricRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; border-bottom: 1px solid var(--border-light); font-size: var(--fs-sm); }
 .metricRow span { color: var(--text-secondary); }
 .metricRow strong { font-variant-numeric: tabular-nums; }
-.message { padding: 32px 12px; text-align: center; color: var(--text-secondary); }
-.error { margin-bottom: 20px; padding: 16px; border-left: 3px solid var(--status-error); background: rgba(208, 2, 27, .08); color: var(--status-error); }
-@media (max-width: 1100px) {
+.message { composes: message from '../components/admin/AdminStatistics.module.css'; }
+.error { composes: error from '../components/admin/AdminStatistics.module.css'; margin-bottom: 24px; }
+@media (max-width: 1250px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboardCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboardCards.staffCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .toolbar { grid-template-columns: minmax(0, 1fr) 180px auto; }
   .detailsGrid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
-  .toolbar { grid-template-columns: minmax(0, 1fr); }
-  .toolbar > button { justify-self: start; }
-  .cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .staffCards { grid-template-columns: minmax(0, 1fr); }
-  .dashboardCards { grid-template-columns: minmax(0, 1fr); }
-  .dashboardCards.staffCards { grid-template-columns: minmax(0, 1fr); }
-  .card, .chartPanel, .panel { padding: 16px; }
+  .cards { gap: 12px; }
   .paymentColumns { grid-template-columns: minmax(0, 1fr); }
-  .dateFields { grid-template-columns: minmax(0, 1fr); }
+  .metricLine { margin-top: 12px; column-gap: 6px; }
+  .comparison svg { display: none; }
 }

@@ -30,7 +30,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import Checkbox from '../components/ui/Checkbox';
-import Pagination from '../components/ui/Pagination';
+import ManagementPagination from '../components/admin/ManagementPagination';
 
 /**
  * Chức năng: Hiển thị giao diện danh sách phiếu trả hàng, bộ lọc tìm kiếm và phân trang kết quả quản trị.
@@ -60,7 +60,7 @@ export default function AdminReturnsPage() {
   // State dữ liệu & phân trang
   const [pageData, setPageData] = useState<SpringPage<ReturnRequestResponse> | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [pageSize] = useState<number>(10);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -212,9 +212,9 @@ export default function AdminReturnsPage() {
   return (
     <div className="container py-8 max-w-7xl">
       {/* Tiêu đề */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-line-light pb-3">
         <div>
-          <h1 className="text-2xl font-bold uppercase tracking-wide text-content-primary">
+          <h1 className="m-0 text-lg font-bold leading-tight text-content-primary sm:text-xl">
             Quản Lý Trả Hàng &amp; Hoàn Tiền
           </h1>
         </div>
@@ -388,7 +388,7 @@ export default function AdminReturnsPage() {
 
                   <td className="py-3 px-2.5">
                     <div className="flex flex-col items-start gap-1">
-                      <ReturnStatusBadge status={ret.status} />
+                      <ReturnStatusBadge status={ret.status} subtle />
                       {ret.status === 'REFUNDED' && !ret.restockedAt && (
                         <span className="text-[11px] font-semibold text-status-warning whitespace-nowrap">
                           Chưa nhập lại kho
@@ -434,14 +434,7 @@ export default function AdminReturnsPage() {
         </div>
       )}
 
-      {/* Phân trang 1-based */}
-      <div className="mt-6 flex justify-center">
-        <Pagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={(page) => setCurrentPage(page)}
-        />
-      </div>
+      <ManagementPagination currentPage={currentPage} totalPages={totalPages} totalElements={totalElements} pageSize={pageSize} loading={isLoading} itemLabel="phiếu trả" onPageChange={setCurrentPage} onPageSizeChange={value => { setCurrentPage(1); setPageSize(value); }} />
     </div>
   );
 }

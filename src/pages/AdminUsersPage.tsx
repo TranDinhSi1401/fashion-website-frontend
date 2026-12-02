@@ -1,3 +1,4 @@
+import actionStyles from './AdminProductsPage.module.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRealtimeRefresh } from '../ws/useRealtimeRefresh';
 import {
@@ -902,34 +903,10 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="p-3.5 pr-4 text-right">
                       <div className="inline-flex gap-1.5 items-center justify-end">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          icon={Eye}
-                          onClick={() => handleOpenDetailModal(u)}
-                          title="Xem chi tiết người dùng và sổ địa chỉ"
-                        >
-                          Chi Tiết
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          icon={Edit2}
-                          onClick={() => handleOpenEditModal(u)}
-                          title="Chỉnh sửa thông tin"
-                        >
-                          Sửa
-                        </Button>
+                        <button type="button" className={actionStyles.iconAction} title="Xem chi tiết người dùng" aria-label="Xem chi tiết người dùng" onClick={() => handleOpenDetailModal(u)}><Eye size={16} aria-hidden="true" /></button>
+                        <button type="button" className={actionStyles.iconAction} title="Sửa người dùng" aria-label="Sửa người dùng" onClick={() => handleOpenEditModal(u)}><Edit2 size={16} aria-hidden="true" /></button>
                         {isAdmin && (
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            icon={Trash2}
-                            onClick={() => handleDeleteUser(u.id, u.username)}
-                            title="Vô hiệu hóa tài khoản"
-                          >
-                            Xóa
-                          </Button>
+                          <button type="button" className={actionStyles.iconAction} title="Vô hiệu hóa tài khoản" aria-label="Vô hiệu hóa tài khoản" onClick={() => handleDeleteUser(u.id, u.username)}><Trash2 size={16} aria-hidden="true" /></button>
                         )}
                       </div>
                     </td>

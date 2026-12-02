@@ -1,3 +1,4 @@
+import actionStyles from '../../pages/AdminProductsPage.module.css';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRealtimeRefresh } from '../../ws/useRealtimeRefresh';
 import {
@@ -12,7 +13,8 @@ import {
   Ticket,
   Trash2,
 } from 'lucide-react';
-import { Badge, Button, Input, Modal, Pagination, Select } from '../ui';
+import { Badge, Button, Input, Modal, Select } from '../ui';
+import ManagementPagination from './ManagementPagination';
 import { useAuth } from '../../context/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import { voucherService } from '../../services/voucherService';
@@ -191,8 +193,6 @@ export default function VoucherManagementTab() {
     setDiscountTypeFilter('');
   };
 
-  const startIndex = totalElements === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endIndex = Math.min(currentPage * pageSize, totalElements);
 
   return (
     <div>
@@ -281,32 +281,6 @@ export default function VoucherManagementTab() {
         </div>
       )}
 
-      {/* Thông tin số lượng & Chọn phân trang */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3 text-xs text-content-secondary">
-        <div>
-          Hiển thị{' '}
-          <strong className="text-content-primary">
-            {startIndex} – {endIndex}
-          </strong>{' '}
-          trên tổng số <strong className="text-content-primary">{totalElements}</strong> mã giảm giá
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span>Số dòng / trang:</span>
-          <div className="w-28">
-            <Select
-              value={String(pageSize)}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-              options={[
-                { value: '5', label: '5 dòng' },
-                { value: '10', label: '10 dòng' },
-                { value: '20', label: '20 dòng' },
-                { value: '50', label: '50 dòng' },
-              ]}
-            />
-          </div>
-        </div>
-      </div>
 
       {/* Bảng Voucher */}
       <div className="overflow-x-auto border border-line-light bg-surface-body min-h-[380px]">
@@ -432,23 +406,9 @@ export default function VoucherManagementTab() {
 
                     <td className="p-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          icon={Edit2}
-                          onClick={() => setEditingVoucher(v)}
-                        >
-                          Sửa
-                        </Button>
+                        <button type="button" className={actionStyles.iconAction} title="Sửa voucher" aria-label="Sửa voucher" onClick={() => setEditingVoucher(v)}><Edit2 size={16} aria-hidden="true" /></button>
                         {(isAdmin || isStaff) && (
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            icon={Trash2}
-                            onClick={() => setConfirmDeleteVoucher(v)}
-                          >
-                            Xóa
-                          </Button>
+                          <button type="button" className={actionStyles.iconAction} title="Xóa voucher" aria-label="Xóa voucher" onClick={() => setConfirmDeleteVoucher(v)}><Trash2 size={16} aria-hidden="true" /></button>
                         )}
                       </div>
                     </td>
@@ -461,10 +421,11 @@ export default function VoucherManagementTab() {
       </div>
 
       {/* Phân trang */}
-      <div className="min-h-[50px] mt-4">
-        <Pagination
+      <div className="mt-4">
+        <ManagementPagination totalElements={totalElements} pageSize={pageSize} itemLabel="mã giảm giá" onPageSizeChange={size => { setCurrentPage(1); setPageSize(size); }}
           currentPage={currentPage}
           totalPages={totalPages}
+          loading={isLoading}
           onPageChange={(page) => setCurrentPage(page)}
         />
       </div>

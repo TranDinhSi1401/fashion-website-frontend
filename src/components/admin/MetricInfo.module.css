@@ -1,0 +1,5 @@
+.wrapper { position: relative; flex: 0 0 auto; }
+.trigger { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; color: var(--color-accent-gold); background: transparent; font-size: 12px; font-weight: 700; cursor: help; }
+.trigger:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.tooltip { position: absolute; z-index: 30; top: 100%; right: 0; width: max-content; max-width: min(260px, 75vw); padding: 9px 12px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-dropdown); font-size: var(--fs-xs); font-weight: 400; line-height: 1.5; visibility: hidden; opacity: 0; }
+.wrapper:hover .tooltip, .wrapper:focus-within .tooltip { visibility: visible; opacity: 1; }

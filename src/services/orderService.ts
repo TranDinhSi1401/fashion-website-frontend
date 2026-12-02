@@ -69,6 +69,7 @@ export interface OrdersPage {
 
 export interface OrderSearchFilters {
   page?: number;
+  size?: number;
   user_id?: number;
   order_code?: string;
   created_at?: string;

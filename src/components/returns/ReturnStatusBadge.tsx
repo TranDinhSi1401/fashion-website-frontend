@@ -26,6 +26,7 @@ export interface ReturnStatusBadgeProps {
    * Class CSS bổ sung tùy chọn.
    */
   className?: string;
+  subtle?: boolean;
 }
 
 /**
@@ -36,6 +37,7 @@ export default function ReturnStatusBadge({
   prominent = false,
   size = 'default',
   className = '',
+  subtle = false,
 }: ReturnStatusBadgeProps) {
   const isProminent = prominent || size === 'prominent';
   const meta =
@@ -43,7 +45,9 @@ export default function ReturnStatusBadge({
       ? RETURN_STATUS_META[status as ReturnRequestStatus]
       : null;
 
-  const variant: ReturnBadgeVariant = meta ? meta.badgeVariant : 'default';
+  const originalVariant: ReturnBadgeVariant = meta ? meta.badgeVariant : 'default';
+  const variant: ReturnBadgeVariant = subtle && (originalVariant === 'dark' || originalVariant === 'new')
+    ? 'default' : subtle && originalVariant === 'vip' ? 'warning' : originalVariant;
   const label = meta ? meta.label : status || 'Không xác định';
 
   return (

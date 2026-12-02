@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus, EyeOff, ArrowUpRight } from 'lucide-react';
+import { Plus, EyeOff, ArrowUpRight } from 'lucide-react';
 import { dashboardService, type StockAlertPage, type StockAlert } from '../../services/dashboardService';
 import { extractErrorMessage } from '../../utils/format';
 import styles from '../../pages/AdminProductStatisticsPage.module.css';
-import { Select } from '../ui';
+import ManagementPagination from './ManagementPagination';
 
 const number = (value: number) => value.toLocaleString('vi-VN');
 const editLink = (item: StockAlert, focus: 'stock' | 'status') =>
@@ -34,8 +34,6 @@ export default function StockAlertsTable({ threshold }: { threshold: number }) {
   const busy = loading || (!error && (result?.number !== page || result?.size !== pageSize));
   const total = result?.totalElements ?? 0;
   const totalPages = Math.max(1, result?.totalPages ?? 0);
-  const first = total ? page * pageSize + 1 : 0;
-  const last = Math.min((page + 1) * pageSize, total);
 
   return <section id="stock-alerts" className={styles.panel} aria-labelledby="alerts-heading" aria-busy={busy}>
     <div className={styles.panelHeading}><div><h3 id="alerts-heading">Cần bổ sung hàng ở đâu?</h3><p>Tất cả biến thể còn ≤ {threshold} đơn vị · Ưu tiên hết hàng</p></div><span className={styles.tag}>{result ? `${number(total)} biến thể` : 'Đang tải'}</span></div>
@@ -51,13 +49,10 @@ export default function StockAlertsTable({ threshold }: { threshold: number }) {
           </div></td>
         </tr>)}
       </tbody></table></div>
-      <div className={styles.alertPagination}>
-        <span>{number(first)}–{number(last)} / <strong>{number(total)}</strong> biến thể</span>
-        <div className={styles.alertPageControls}>
-          <Select className={styles.alertPageSize} label="Mỗi trang" aria-label="Số biến thể mỗi trang" value={pageSize} disabled={busy} onChange={e => { setLoading(true); setError(''); setPageSize(Number(e.target.value)); setPage(0); }} options={[10, 20, 50].map(size => ({ value: size, label: String(size) }))} />
-          <div><button type="button" aria-label="Trang cảnh báo trước" disabled={busy || page === 0} onClick={() => changePage(page - 1)}><ChevronLeft size={16} /></button><span>Trang {page + 1} / {totalPages}</span><button type="button" aria-label="Trang cảnh báo sau" disabled={busy || page + 1 >= totalPages} onClick={() => changePage(page + 1)}><ChevronRight size={16} /></button></div>
-        </div>
-      </div>
+      <ManagementPagination currentPage={page + 1} totalPages={totalPages} totalElements={total}
+        pageSize={pageSize} loading={busy} itemLabel="biến thể"
+        onPageChange={next => changePage(next - 1)}
+        onPageSizeChange={size => { setLoading(true); setError(''); setPageSize(size); setPage(0); }} />
     </>}
   </section>;
 }
