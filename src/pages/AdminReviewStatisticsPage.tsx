@@ -14,6 +14,7 @@ import {
   ChevronUp,
   ChevronDown,
   Flag,
+  Eye,
   EyeOff,
   Trash2,
   ShieldCheck,
@@ -268,8 +269,8 @@ export default function AdminReviewStatisticsPage() {
   const [deletedReviewId, setDeletedReviewId] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
-  // Hộp xác nhận Xóa / Ẩn kèm ô nhập ghi chú bắt buộc
-  const [confirmAction, setConfirmAction] = useState<'HIDE' | 'DELETE' | null>(null);
+  // Hộp xác nhận Xóa / Ẩn / Bỏ ẩn kèm ô nhập ghi chú
+  const [confirmAction, setConfirmAction] = useState<'HIDE' | 'DELETE' | 'UNHIDE' | null>(null);
   const [handleNoteInput, setHandleNoteInput] = useState<string>('');
   const [handleSubmitting, setHandleSubmitting] = useState<boolean>(false);
   const [handleError, setHandleError] = useState<string>('');
@@ -335,6 +336,11 @@ export default function AdminReviewStatisticsPage() {
 
   const pendingReportCountInRange = useMemo(
     () => filteredReviews.filter((r) => isPendingReport(r)).length,
+    [filteredReviews]
+  );
+
+  const hiddenCountInRange = useMemo(
+    () => filteredReviews.filter((r) => Boolean(r.hidden)).length,
     [filteredReviews]
   );
 
@@ -625,6 +631,24 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
         setConfirmAction(null);
         setHandleNoteInput('');
         setHandleFeedback('Đã ẩn đánh giá thành công và cập nhật lại điểm sản phẩm.');
+        setAllReviews((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
+      } else if (action === 'UNHIDE') {
+        const restoreNote = trimmedNote || 'Khôi phục: nội dung hợp lệ';
+        const updated = res.data || {
+          ...selectedReview,
+          hidden: false,
+          reportCount: 0,
+          reportReason: null,
+          reportNote: null,
+          reportedAt: null,
+          handleNote: restoreNote,
+        };
+        setSelectedReview(updated);
+        setConfirmAction(null);
+        setHandleNoteInput('');
+        setHandleFeedback('Đã bỏ ẩn (khôi phục) đánh giá và tính lại điểm sản phẩm.');
         setAllReviews((prev) =>
           prev.map((item) => (item.id === updated.id ? updated : item))
         );
@@ -933,24 +957,42 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
         <div className={styles.listHeader}>
           <div>
             <h2>Danh sách đánh giá ({displayReviews.length})</h2>
-            <p>Bấm vào một dòng bất kỳ để xem chi tiết nội dung, báo cáo vi phạm và xử lý (Ẩn / Xóa / Bỏ qua)</p>
+            <p>Bấm vào một dòng bất kỳ để xem chi tiết nội dung, báo cáo vi phạm và xử lý (Ẩn / Bỏ ẩn / Xóa / Bỏ qua)</p>
           </div>
-          {pendingReportCountInRange > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                setStatusFilter((prev) => (prev === 'reported' ? 'all' : 'reported'))
-              }
-              className={`inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-bold transition-colors ${
-                statusFilter === 'reported'
-                  ? 'border-rose-600 bg-rose-600 text-white'
-                  : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-              }`}
-            >
-              <Flag size={13} />
-              <span>Bị báo cáo ({pendingReportCountInRange})</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingReportCountInRange > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setStatusFilter((prev) => (prev === 'reported' ? 'all' : 'reported'))
+                }
+                className={`inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  statusFilter === 'reported'
+                    ? 'border-rose-600 bg-rose-600 text-white'
+                    : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                }`}
+              >
+                <Flag size={13} />
+                <span>Bị báo cáo ({pendingReportCountInRange})</span>
+              </button>
+            )}
+            {hiddenCountInRange > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setStatusFilter((prev) => (prev === 'hidden' ? 'all' : 'hidden'))
+                }
+                className={`inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  statusFilter === 'hidden'
+                    ? 'border-gray-700 bg-gray-800 text-white'
+                    : 'border-gray-300 bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                <EyeOff size={13} />
+                <span>Đã ẩn ({hiddenCountInRange})</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Bộ lọc 1 dòng gọn gàng đặt ngay tại Danh sách đánh giá */}
@@ -1002,7 +1044,10 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
                 value: 'reported',
                 label: `Bị báo cáo (${pendingReportCountInRange})`,
               },
-              { value: 'hidden', label: 'Đã ẩn' },
+              {
+                value: 'hidden',
+                label: `Đã ẩn (${hiddenCountInRange})`,
+              },
             ]}
           />
 
@@ -1113,21 +1158,34 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
                         </td>
 
                         <td>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {r.hidden && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-gray-300 bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700">
-                                <EyeOff size={11} />
-                                <span>Đã ẩn</span>
-                              </span>
-                            )}
-                            {pending && (
-                              <span className="inline-flex items-center gap-1 rounded-sm border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">
-                                <Flag size={11} />
-                                <span>{reportCount} báo cáo</span>
-                              </span>
-                            )}
-                            {!r.hidden && !pending && (
-                              <span className="text-xs text-content-muted">Hiển thị</span>
+                          <div className="flex flex-col items-start gap-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {r.hidden && (
+                                <span className="inline-flex items-center gap-1 rounded-sm border border-gray-300 bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700">
+                                  <EyeOff size={11} />
+                                  <span>Đã ẩn</span>
+                                </span>
+                              )}
+                              {pending && (
+                                <span className="inline-flex items-center gap-1 rounded-sm border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                                  <Flag size={11} />
+                                  <span>{reportCount} báo cáo</span>
+                                </span>
+                              )}
+                              {!r.hidden && !pending && (
+                                <span className="text-xs text-content-muted">Hiển thị</span>
+                              )}
+                            </div>
+                            {r.hidden && (r.handledByName || r.handledBy || r.handleNote) && (
+                              <div className="text-[11px] leading-snug text-content-muted line-clamp-2">
+                                {(r.handledByName || r.handledBy) && (
+                                  <span className="font-semibold text-content-secondary">
+                                    {r.handledByName || `Admin #${r.handledBy}`}
+                                    {r.handleNote ? ': ' : ''}
+                                  </span>
+                                )}
+                                {r.handleNote && <span>{r.handleNote}</span>}
+                              </div>
                             )}
                           </div>
                         </td>
@@ -1229,21 +1287,51 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
           </div>
         ) : selectedReview ? (
           <div className="space-y-4">
-            {/* Banner Trạng thái hiện tại (Đã xóa / Đã ẩn / Đang chờ xử lý báo cáo) */}
+            {/* Banner Trạng thái hiện tại (Đã xóa / Đã ẩn / Thông tin xử lý gần nhất) */}
             {isReviewDeletedInSession ? (
               <div className="flex items-center gap-2 rounded-sm border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700">
                 <Trash2 size={15} className="shrink-0" />
                 <span>Đánh giá này đã bị xóa</span>
               </div>
             ) : selectedReview.hidden ? (
-              <div className="rounded-sm border border-gray-300 bg-gray-100 px-3.5 py-2.5 text-xs text-gray-800">
-                <div className="flex items-center gap-2 font-bold">
+              <div className="rounded-sm border border-gray-300 bg-gray-100 px-3.5 py-3 text-xs text-gray-800 space-y-1">
+                <div className="flex items-center gap-2 font-bold text-gray-900">
                   <EyeOff size={15} className="shrink-0" />
-                  <span>Đánh giá này đã được xử lý (Đã ẩn khỏi trang công khai)</span>
+                  <span>Đánh giá này đang bị ẩn khỏi trang công khai</span>
                 </div>
+                {(selectedReview.handledByName || selectedReview.handledBy) && (
+                  <p className="m-0 text-xs text-gray-700">
+                    <span className="font-semibold">Người xử lý: </span>
+                    <span>
+                      {selectedReview.handledByName || `Quản trị viên #${selectedReview.handledBy}`}
+                    </span>
+                  </p>
+                )}
                 {selectedReview.handleNote && (
-                  <p className="m-0 mt-1 text-xs text-gray-600">
-                    Ghi chú xử lý: {selectedReview.handleNote}
+                  <p className="m-0 text-xs text-gray-700">
+                    <span className="font-semibold">Lý do / Ghi chú ẩn: </span>
+                    <span>{selectedReview.handleNote}</span>
+                  </p>
+                )}
+              </div>
+            ) : selectedReview.handledBy || selectedReview.handleNote ? (
+              <div className="rounded-sm border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900 space-y-1">
+                <div className="flex items-center gap-2 font-bold">
+                  <Eye size={14} className="shrink-0 text-emerald-700" />
+                  <span>Thông tin xử lý gần nhất</span>
+                </div>
+                {(selectedReview.handledByName || selectedReview.handledBy) && (
+                  <p className="m-0 text-xs text-emerald-800">
+                    <span className="font-semibold">Người xử lý: </span>
+                    <span>
+                      {selectedReview.handledByName || `Quản trị viên #${selectedReview.handledBy}`}
+                    </span>
+                  </p>
+                )}
+                {selectedReview.handleNote && (
+                  <p className="m-0 text-xs text-emerald-800">
+                    <span className="font-semibold">Ghi chú: </span>
+                    <span>{selectedReview.handleNote}</span>
                   </p>
                 )}
               </div>
@@ -1394,14 +1482,16 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
               </div>
             )}
 
-            {/* Hộp xác nhận có ô nhập ghi chú bắt buộc khi bấm "Xóa" hoặc "Ẩn" */}
+            {/* Hộp xác nhận có ô nhập ghi chú khi bấm "Xóa", "Ẩn" hoặc "Bỏ ẩn" */}
             {confirmAction && !isReviewDeletedInSession && (
               <div className="rounded-sm border border-line bg-surface p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wide text-content-primary">
                     {confirmAction === 'DELETE'
-                      ? 'Xác nhận xóa đánh giá'
-                      : 'Xác nhận ẩn đánh giá'}
+                      ? 'Xác nhận xóa hẳn đánh giá'
+                      : confirmAction === 'UNHIDE'
+                        ? 'Xác nhận bỏ ẩn (khôi phục) đánh giá'
+                        : 'Xác nhận ẩn đánh giá'}
                   </span>
                   <span className="text-xs text-content-muted">
                     {handleNoteInput.length}/500
@@ -1417,7 +1507,11 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
                     setHandleError('');
                   }}
                   disabled={handleSubmitting}
-                  placeholder="Nhập ghi chú xử lý bắt buộc (lý do ẩn hoặc xóa đánh giá này)..."
+                  placeholder={
+                    confirmAction === 'UNHIDE'
+                      ? 'Nhập ghi chú khôi phục (ví dụ: Khôi phục: nội dung hợp lệ)...'
+                      : 'Nhập ghi chú xử lý bắt buộc (lý do ẩn hoặc xóa đánh giá này)...'
+                  }
                   className="w-full rounded-sm border border-line bg-surface-body p-2.5 text-sm text-content-primary outline-none focus:border-primary"
                 />
 
@@ -1440,10 +1534,17 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
                     variant={confirmAction === 'DELETE' ? 'danger' : 'primary'}
                     size="sm"
                     loading={handleSubmitting}
-                    disabled={handleSubmitting || handleNoteInput.trim().length === 0}
+                    disabled={
+                      handleSubmitting ||
+                      (confirmAction !== 'UNHIDE' && handleNoteInput.trim().length === 0)
+                    }
                     onClick={() => void executeHandleReview(confirmAction, handleNoteInput)}
                   >
-                    {confirmAction === 'DELETE' ? 'Xác nhận xóa' : 'Xác nhận ẩn'}
+                    {confirmAction === 'DELETE'
+                      ? 'Xác nhận xóa'
+                      : confirmAction === 'UNHIDE'
+                        ? 'Xác nhận bỏ ẩn'
+                        : 'Xác nhận ẩn'}
                   </Button>
                 </div>
               </div>
@@ -1465,62 +1566,99 @@ Hãy tóm tắt ngắn gọn, súc tích theo 3 mục:
               </div>
             )}
 
-            {/* Ba nút hành động: "Xóa", "Ẩn", "Bỏ qua báo cáo" + nút "Đóng" */}
+            {/* Các nút hành động:
+                - Nếu đánh giá đang ẩn (selectedReview.hidden): hiện 2 nút "Bỏ ẩn" và "Xóa"
+                - Nếu đánh giá đang hiển thị: hiện 3 nút "Xóa", "Ẩn", "Bỏ qua báo cáo" */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-light pt-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="danger"
-                  size="sm"
-                  icon={Trash2}
-                  disabled={
-                    handleSubmitting ||
-                    isReviewDeletedInSession ||
-                    isReviewHandledLock ||
-                    Boolean(selectedReview.hidden)
-                  }
-                  onClick={() => {
-                    setConfirmAction('DELETE');
-                    setHandleError('');
-                  }}
-                >
-                  Xóa
-                </Button>
+                {selectedReview.hidden ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      icon={Eye}
+                      disabled={
+                        handleSubmitting || isReviewDeletedInSession || isReviewHandledLock
+                      }
+                      onClick={() => {
+                        setConfirmAction('UNHIDE');
+                        setHandleNoteInput('Khôi phục: nội dung hợp lệ');
+                        setHandleError('');
+                      }}
+                    >
+                      Bỏ ẩn
+                    </Button>
 
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  icon={EyeOff}
-                  disabled={
-                    handleSubmitting ||
-                    isReviewDeletedInSession ||
-                    isReviewHandledLock ||
-                    Boolean(selectedReview.hidden)
-                  }
-                  onClick={() => {
-                    setConfirmAction('HIDE');
-                    setHandleError('');
-                  }}
-                >
-                  Ẩn
-                </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      icon={Trash2}
+                      disabled={
+                        handleSubmitting || isReviewDeletedInSession || isReviewHandledLock
+                      }
+                      onClick={() => {
+                        setConfirmAction('DELETE');
+                        setHandleNoteInput('');
+                        setHandleError('');
+                      }}
+                    >
+                      Xóa
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      icon={Trash2}
+                      disabled={
+                        handleSubmitting || isReviewDeletedInSession || isReviewHandledLock
+                      }
+                      onClick={() => {
+                        setConfirmAction('DELETE');
+                        setHandleNoteInput('');
+                        setHandleError('');
+                      }}
+                    >
+                      Xóa
+                    </Button>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={
-                    handleSubmitting ||
-                    isReviewDeletedInSession ||
-                    isReviewHandledLock ||
-                    Boolean(selectedReview.hidden) ||
-                    (selectedReview.reportCount ?? 0) <= 0
-                  }
-                  onClick={() => void executeHandleReview('DISMISS')}
-                >
-                  Bỏ qua báo cáo
-                </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      icon={EyeOff}
+                      disabled={
+                        handleSubmitting || isReviewDeletedInSession || isReviewHandledLock
+                      }
+                      onClick={() => {
+                        setConfirmAction('HIDE');
+                        setHandleNoteInput('');
+                        setHandleError('');
+                      }}
+                    >
+                      Ẩn
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        handleSubmitting ||
+                        isReviewDeletedInSession ||
+                        isReviewHandledLock ||
+                        (selectedReview.reportCount ?? 0) <= 0
+                      }
+                      onClick={() => void executeHandleReview('DISMISS')}
+                    >
+                      Bỏ qua báo cáo
+                    </Button>
+                  </>
+                )}
               </div>
 
               <Button

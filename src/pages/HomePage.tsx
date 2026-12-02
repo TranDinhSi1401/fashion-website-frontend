@@ -306,33 +306,33 @@ export default function HomePage() {
               <div className={styles.heroOverlay} />
               <div className={styles.heroBottomFade} />
 
-              <div className="relative z-10 mx-auto flex h-full max-w-container items-center px-6">
+              <div className="relative z-10 mx-auto flex h-full max-w-container items-center px-4 py-14 sm:px-6 md:py-0 md:px-20 xl:px-6">
                 <div className={cn('max-w-[680px]', styles.heroContent)}>
                   <div
                     className={cn(
-                      'mb-5 inline-flex items-center gap-2 rounded-sm px-3.5 py-1.5',
+                      'mb-4 sm:mb-5 inline-flex items-center gap-2 rounded-sm px-3 py-1.5 sm:px-3.5',
                       styles.heroBadge
                     )}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-accent-gold" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-accent-gold">
+                    <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-accent-gold">
                       {slide.subtitle}
                     </span>
                   </div>
 
-                  <h1 className="mb-5 whitespace-pre-line text-2xl font-bold leading-tight text-content-inverse md:text-[48px]">
+                  <h1 className="mb-4 sm:mb-5 whitespace-pre-line text-[clamp(1.625rem,4vw,3rem)] font-bold leading-tight text-content-inverse">
                     {slide.title}
                   </h1>
 
-                  <p className="mb-9 max-w-[560px] text-md font-normal leading-relaxed text-content-inverse">
+                  <p className="mb-6 sm:mb-9 max-w-[560px] text-base sm:text-md font-normal leading-relaxed text-content-inverse">
                     {slide.desc}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                     <Link
                       to={slide.primaryLink}
                       className={cn(
-                        'inline-flex h-btn-lg items-center gap-2.5 rounded-btn px-8 text-base font-bold uppercase tracking-wide',
+                        'inline-flex h-btn-lg items-center justify-center gap-2.5 rounded-btn px-5 sm:px-8 text-sm sm:text-base font-bold uppercase tracking-wide',
                         styles.heroPrimaryCta
                       )}
                     >
@@ -343,7 +343,7 @@ export default function HomePage() {
                     <Link
                       to={slide.secondaryLink}
                       className={cn(
-                        'inline-flex h-btn-lg items-center gap-2.5 rounded-btn px-7 text-base font-semibold uppercase tracking-wide',
+                        'inline-flex h-btn-lg items-center justify-center gap-2.5 rounded-btn px-5 sm:px-7 text-sm sm:text-base font-semibold uppercase tracking-wide',
                         styles.heroSecondaryCta
                       )}
                     >
@@ -361,7 +361,7 @@ export default function HomePage() {
           onClick={prevSlide}
           aria-label="Previous slide"
           className={cn(
-            'absolute left-6 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center text-content-inverse',
+            'absolute left-4 lg:left-6 top-1/2 z-20 hidden md:flex h-12 w-12 -translate-y-1/2 items-center justify-center text-content-inverse',
             styles.carouselControl
           )}
         >
@@ -373,27 +373,31 @@ export default function HomePage() {
           onClick={nextSlide}
           aria-label="Next slide"
           className={cn(
-            'absolute right-6 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 items-center justify-center text-content-inverse',
+            'absolute right-4 lg:right-6 top-1/2 z-20 hidden md:flex h-12 w-12 -translate-y-1/2 items-center justify-center text-content-inverse',
             styles.carouselControl
           )}
         >
           <ChevronRight size={24} />
         </button>
 
-        <div className="absolute bottom-9 left-1/2 z-20 flex -translate-x-1/2 gap-2.5">
+        <div className="absolute bottom-2 sm:bottom-5 md:bottom-7 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1">
           {HERO_SLIDES.map((slide, i) => (
             <button
               key={slide.id}
               type="button"
               onClick={() => setCurrentSlide(i)}
               aria-label={`Slide ${i + 1}`}
-              className={cn(
-                'h-1 rounded-sm transition-all duration-300',
-                currentSlide === i
-                  ? 'w-8 bg-accent-gold'
-                  : 'w-2 bg-surface-disabled opacity-50'
-              )}
-            />
+              className="flex min-h-[44px] min-w-[32px] items-center justify-center px-1"
+            >
+              <span
+                className={cn(
+                  'block h-1 rounded-sm transition-all duration-300',
+                  currentSlide === i
+                    ? 'w-8 bg-accent-gold'
+                    : 'w-2 bg-surface-disabled opacity-50'
+                )}
+              />
+            </button>
           ))}
         </div>
       </section>
@@ -478,10 +482,10 @@ export default function HomePage() {
       </section>
 
       {/* 5. EDITORIAL STORYTELLING & LOOKBOOK */}
-      <section className="bg-surface-dark py-20 text-content-inverse">
-        <div className="mx-auto max-w-container px-6">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
-            <div className={cn('relative h-[520px] overflow-hidden', styles.storyImageFrame)}>
+      <section className="bg-surface-dark py-12 sm:py-16 lg:py-20 text-content-inverse">
+        <div className="mx-auto max-w-container px-3.5 sm:px-6">
+          <div className="grid grid-cols-1 items-center gap-8 lg:gap-12 lg:grid-cols-2">
+            <div className={cn('relative aspect-[4/5] sm:aspect-[4/3] lg:aspect-auto lg:h-[520px] overflow-hidden', styles.storyImageFrame)}>
               <img
                 src="https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1000&q=80"
                 alt="Editorial Lookbook FashionWebsite"
@@ -503,13 +507,13 @@ export default function HomePage() {
                 TRIẾT LÝ THIẾT KẾ
               </span>
 
-              <h2 className="mb-6 text-2xl font-bold leading-tight text-content-inverse md:text-[36px]">
+              <h2 className="mb-4 sm:mb-6 text-[clamp(1.5rem,3vw,2.25rem)] font-bold leading-tight text-content-inverse">
                 BẢN SẮC TỐI GIẢN.
                 <br />
                 <span className="text-accent-gold">KỸ NGHỆ SẮC CẠNH.</span>
               </h2>
 
-              <p className="mb-6 text-md leading-relaxed text-content-disabled">
+              <p className="mb-6 text-base sm:text-md leading-relaxed text-content-disabled">
                 FashionWebsite định hình chuẩn mực thời trang nam đương đại qua sự giao thoa hài hòa
                 giữa kỹ thuật may đo thủ công tinh tế và ngôn ngữ thiết kế tối giản. Chúng tôi tin rằng
                 sự lịch lãm thực thụ của người đàn ông không nằm ở vẻ ngoài phô trương, mà toát ra từ
@@ -539,7 +543,7 @@ export default function HomePage() {
               <Link
                 to="/products?category=ao"
                 className={cn(
-                  'inline-flex h-btn-lg items-center gap-2.5 px-8 text-base font-bold uppercase tracking-wide',
+                  'inline-flex h-btn-lg w-full sm:w-auto items-center justify-center gap-2.5 rounded-btn px-6 sm:px-8 text-sm sm:text-base font-bold uppercase tracking-wide',
                   styles.goldCta
                 )}
               >
